@@ -1,0 +1,67 @@
+name: Publish Direct APK Preview Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "GitHub Actions run ID containing the verified Shorebird release artifact"
+        required: true
+      artifact_name:
+        description: "Artifact name (e.g. MR1-TAAA-Shorebird-Release-2.18.0)"
+        required: true
+      tag:
+        description: "Release tag (e.g. v2.18.0-preview)"
+        required: true
+      title:
+        description: "Release title"
+        required: true
+      notes:
+        description: "Release notes"
+        required: false
+        default: "Direct APK download (signed, in-place upgrade)."
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-direct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Create/update pre-release with direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls -lh out
+          APK="out/MR1-TAAA.apk"
+          if [ ! -s "$APK" ]; then
+            APK="$(ls out/*.apk | head -n 1)"
+          fi
+          DIRECT="out/MR1-TAAA-${TAG}.apk"
+          cp "$APK" "$DIRECT"
+          sha256sum "$DIRECT"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DIRECT" --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" "$DIRECT" \
+              --repo "$REPO" \
+              --prerelease \
+              --title "$TITLE" \
+              --notes "$NOTES"
+          fi
+          echo "DIRECT_URL=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[0].url')"
