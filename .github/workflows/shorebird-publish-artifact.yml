@@ -202,7 +202,7 @@ jobs:
           fi
           echo "::notice::PUBLISHED_TAAA_APK_TAG=${TAG}"
 
-      - name: Publish Direct Pre-Release APK to current repository (1-tap download)
+      - name: Publish Direct Release APK to current repository (Latest 1-tap download)
         if: ${{ inputs.publish_to_taaa_apk == false }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,17 +212,19 @@ jobs:
           NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
-          TAG="v${VERSION}-preview"
-          DIRECT_APK="out/MR1-TAAA-${VERSION}.apk"
-          cp out/MR1-TAAA.apk "$DIRECT_APK"
-          BODY="$(printf -- "- **طاعة | TAA'A v%s+%s** — تحميل مباشر (معاينة موقّعة، ترقية فوق النسخة الحالية بدون فقدان بيانات)\n- %s\n- اضغط على \`MR1-TAAA-%s.apk\` للتحميل المباشر.\n" "$VERSION" "$BUILD" "$NOTES" "$VERSION")"
+          TAG="v${VERSION}"
+          VERSIONED_APK="out/MR1-TAAA-${VERSION}.apk"
+          cp out/MR1-TAAA.apk "$VERSIONED_APK"
+          ASSETS="out/MR1-TAAA.apk ${VERSIONED_APK} out/app-release.aab"
+          BODY="$(printf -- "## طاعة | TAA'A v%s (Build %s)\n\n%s\n\n### التحميل المباشر (أندرويد)\n- اضغط على **\`MR1-TAAA.apk\`** أو **\`MR1-TAAA-%s.apk\`** للتحميل والتثبيت المباشر (ترقية فوق النسخة الحالية بنفس التوقيع بدون حذف بيانات).\n- يتضمن الملف **\`app-release.aab\`** لحزمة Google Play.\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES" "$VERSION")"
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$DIRECT_APK" --repo "$REPO" --clobber
+            gh release upload "$TAG" $ASSETS --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
           else
-            gh release create "$TAG" "$DIRECT_APK" \
+            gh release create "$TAG" $ASSETS \
               --repo "$REPO" \
-              --prerelease \
-              --title "طاعة | TAA'A v${VERSION}+${BUILD} (تحميل مباشر)" \
-              --notes "$BODY"
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
+              --notes "$BODY" \
+              --latest
           fi
-          echo "::notice::DIRECT_APK_TAG=${TAG}"
+          echo "::notice::DIRECT_LATEST_TAG=${TAG}"
