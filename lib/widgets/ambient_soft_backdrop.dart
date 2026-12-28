@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Unified, GPU-cached diagonal screen backdrop:
-/// - **Dark Mode:** **Deep Trench** (`#0F2027 → #203A43 → #2C5364`).
-/// - **Light Mode:** Original **Soft Sky** gradient (`#E8EEF7 → #D8E2F0 → #CBD4E3`).
+/// Unified, GPU-cached diagonal screen backdrop derived strictly from the
+/// official **Royal Burgundy & Rose Gold** palette:
+/// - **Dark Mode:** Dark Wine `#2E0D16` → `#4B1422` → Royal Burgundy `#6E1B2E`.
+/// - **Light Mode:** Soft Dusty Rose `#F5ECEA` → `#EADCD9` → `#DEC8C3`.
 ///
 /// Wrapped in a [RepaintBoundary] so scrolling and interactions never cause
 /// expensive backdrop repaints.

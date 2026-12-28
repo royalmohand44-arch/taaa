@@ -19,7 +19,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="طاعة"
-            android:textColor="#EFC87B"
+            android:textColor="#C08552"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -30,7 +30,7 @@
             android:layout_weight="1"
             android:gravity="end"
             android:text="التاريخ الهجري"
-            android:textColor="#CCFFFFFF"
+            android:textColor="#CCEADCD9"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="الصلاة القادمة"
-        android:textColor="#FFFFFF"
+        android:textColor="#EADCD9"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -56,7 +56,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="--:--"
-            android:textColor="#EFC87B"
+            android:textColor="#C08552"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
             android:layout_weight="1"
             android:gravity="end"
             android:text="القاهرة"
-            android:textColor="#B3FFFFFF"
+            android:textColor="#B3EADCD9"
             android:textSize="11.5sp" />
     </LinearLayout>
 </LinearLayout>

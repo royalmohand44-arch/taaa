@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Saved preference enum preserved for backwards compatibility with existing
-/// user settings. All values resolve to the official TAA'A Sapphire & Navy
-/// visual identity.
+/// user settings. All values resolve to the official TAA'A Royal Burgundy &
+/// Rose Gold visual identity.
 enum AppPalette { emerald, royal, amber, plum }
 
 /// Official TAA'A Brand Color System.
 ///
 /// Primary palette (exact hex values):
-/// - Sapphire Blue: `#1B3A73`
-/// - Deep Navy:     `#0A1631`
-/// - Soft Sky:      `#D8E2F0`
-/// - Bright Silver: `#B9BFCB`
+/// - Dusty Rose (وردي مغبر):       `#EADCD9`
+/// - Royal Burgundy (عنّابي ملكي): `#6E1B2E`
+/// - Dark Wine (نبيذ داكن):        `#2E0D16`
+/// - Rose Gold (ذهب وردي):         `#C08552`
 ///
 /// Surface hierarchy tones below are strictly tonal blends of those 4 official
 /// colors — zero foreign hue families.
@@ -20,51 +20,57 @@ class TaaaBrand {
   const TaaaBrand._();
 
   // Official 4 core brand colors
-  static const Color sapphireBlue = Color(0xFF1B3A73);
-  static const Color deepNavy = Color(0xFF0A1631);
-  static const Color softSky = Color(0xFFD8E2F0);
-  static const Color brightSilver = Color(0xFFB9BFCB);
+  static const Color dustyRose = Color(0xFFEADCD9);
+  static const Color royalBurgundy = Color(0xFF6E1B2E);
+  static const Color darkWine = Color(0xFF2E0D16);
+  static const Color roseGold = Color(0xFFC08552);
 
-  // Surface hierarchy (strictly blends of the 4 official Sapphire & Navy colors)
-  /// Dark mode card surface (Deep Navy blended 28% toward Sapphire Blue).
-  static const Color darkCard = Color(0xFF0F2044);
+  // Tonal highlights & surface blends strictly derived from the 4 core colors
+  /// Dark mode mid-stop between Dark Wine and Royal Burgundy.
+  static const Color burgundyMid = Color(0xFF4B1422);
 
-  /// Dark mode elevated surface / active sheet (Deep Navy blended 56% toward Sapphire Blue).
-  static const Color darkCardElevated = Color(0xFF142A56);
+  /// Dark mode card surface (Dark Wine blended ~24% toward Royal Burgundy).
+  static const Color darkCard = Color(0xFF3D121E);
 
-  /// Dark mode deepest background edge for calm atmospheric gradient.
-  static const Color darkAbyss = Color(0xFF071024);
+  /// Dark mode elevated surface / active sheet (Dark Wine blended ~56% toward Royal Burgundy).
+  static const Color darkCardElevated = Color(0xFF521625);
 
-  // Deep Trench — Official unified diagonal screen background (Dark Mode)
-  static const Color deepTrenchStart = Color(0xFF0F2027);
-  static const Color deepTrenchMid = Color(0xFF203A43);
-  static const Color deepTrenchEnd = Color(0xFF2C5364);
+  /// Dark mode deepest edge for calm atmospheric contrast & shadows.
+  static const Color darkAbyss = Color(0xFF1F080E);
 
-  // Optional secondary accent gradients (available for subtle touches only;
-  // do NOT override the 4 core Sapphire & Navy component colors).
-  static const Color crystalFallsStart = Color(0xFF2193B0);
-  static const Color crystalFallsEnd = Color(0xFF6DD5ED);
-  static const Color blueSteelStart = Color(0xFF00416A);
-  static const Color blueSteelEnd = Color(0xFFE4E5E6);
+  /// Dark mode secondary muted ink (Dusty Rose softened toward Rose Gold/Wine, >7.9:1 on card).
+  static const Color darkMuted = Color(0xFFCDB7B1);
 
-  /// Dark mode hairline border (Bright Silver @ 22% alpha).
-  static const Color darkLine = Color(0x38B9BFCB);
+  /// Dark mode hairline border (Rose Gold @ 24% alpha).
+  static const Color darkLine = Color(0x3DC08552);
 
-  /// Light mode elevated card surface (Soft Sky subtly lifted for gentle contrast).
-  static const Color lightCard = Color(0xFFECF1F8);
+  /// Light mode top gradient highlight (lifted Dusty Rose).
+  static const Color lightBgTop = Color(0xFFF5ECEA);
 
-  /// Light mode secondary surface (Soft Sky blended toward Bright Silver).
-  static const Color lightSoft = Color(0xFFC9D2DF);
+  /// Light mode bottom gradient edge (warm Dusty Rose shaded toward Wine/Gold).
+  static const Color lightBgBottom = Color(0xFFDEC8C3);
 
-  /// Light mode secondary ink (Sapphire Blue blended toward Bright Silver, >6:1 on Soft Sky).
-  static const Color lightMuted = Color(0xFF3E5273);
+  /// Light mode card surface (delicate lifted Dusty Rose ivory).
+  static const Color lightCard = Color(0xFFF8F1EF);
 
-  /// Light mode hairline border (exact Bright Silver).
-  static const Color lightLine = brightSilver;
+  /// Light mode secondary surface (soft Dusty Rose step).
+  static const Color lightSoft = Color(0xFFE1D0CC);
 
-  // Functional feedback colors (used exclusively for errors/destructive states)
-  static const Color errorLight = Color(0xFF9F2A2A);
-  static const Color errorDark = Color(0xFFE58A8A);
+  /// Light mode secondary ink (Dark Wine softened toward Dusty Rose, >6.2:1 on Dusty Rose).
+  static const Color lightMuted = Color(0xFF653E48);
+
+  /// Light mode hairline border (muted rose-gold tint).
+  static const Color lightLine = Color(0xFFD4BEB8);
+
+  /// Deepened Rose Gold for sharp legibility on light Dusty Rose surfaces.
+  static const Color roseGoldDeep = Color(0xFF966135);
+
+  /// Soft illuminated Rose Gold highlight for subtle button gradients on dark.
+  static const Color roseGoldLight = Color(0xFFD9A273);
+
+  // Semantic error colors (used exclusively for destructive states/errors)
+  static const Color errorLight = Color(0xFF9A1F2F);
+  static const Color errorDark = Color(0xFFE89BA2);
 }
 
 /// Centralized font family registry for TAA'A.
@@ -73,92 +79,106 @@ class TaaaBrand {
 /// untouched and remain dedicated to the Quran Mushaf, Basmala, Surah headers,
 /// and 5-prayer calligraphy.
 abstract final class AppFonts {
-  /// Clean everyday UI text, subtitles, settings, chips & controls.
+  /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
   static const String body = 'Tajawal';
 
-  /// Geometric modern Arabic display font (Arabic glyphs + Arabic-Indic digits;
-  /// always paired with `Tajawal` fallback for Latin/Western digits).
+  /// Geometric modern Arabic display font (5 weights: 400–900; Arabic glyphs +
+  /// Arabic-Indic digits; paired with `Tajawal` fallback for Latin/Western digits).
   static const String bunyaad = 'Bunyaad';
 
   /// Heritage Saudi Arabic display font (LGPL, full Arabic + Latin + digits).
   static const String tasees = 'Tasees';
 
-  /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
+  /// Editorial Arabic serif for reflective reading & curated card headlines.
   static const String thmanyah = 'ThmanyahSerif';
 
   /// Preserved manuscript font for the Holy Quran.
   static const String quran = 'UthmanicHafs';
 }
 
-/// Centralized typography hierarchy mixing **Bunyaad**, **Tasees**,
-/// **Thmanyah Serif Text Bold**, and **Tajawal** purposefully across TAA'A.
+/// Reorganized typography hierarchy balancing modern clarity, Islamic heritage,
+/// and refined editorial reading:
+/// - **Bunyaad**: Brand mark, splash title & crisp navigation/screen headers.
+/// - **Tasees**: Sacred/heritage titles, section headers & splash tagline.
+/// - **ThmanyahSerif**: Long reading passages (Hadith, Adhkar) & editorial card titles.
+/// - **Tajawal**: Everyday UI copy, settings, metadata, chips, buttons & controls.
 abstract final class AppTextStyles {
   /// Splash app brand title (`طاعة`).
   static TextStyle splashBrand(Color color) => TextStyle(
         fontFamily: AppFonts.bunyaad,
         fontFamilyFallback: const [AppFonts.body],
-        fontSize: 40,
+        fontSize: 42,
         fontWeight: FontWeight.w900,
-        height: 1.24,
+        height: 1.22,
         color: color,
       );
 
-  /// Heritage screen & AppBar titles (Prayer, Quran, Adhkar, Khatma, Names, etc.).
-  static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
+  /// Splash subtitle tagline (`الصلاة • القرآن • الأذكار`).
+  static TextStyle splashTagline(Color color) => TextStyle(
         fontFamily: AppFonts.tasees,
-        fontSize: size,
-        fontWeight: FontWeight.w700,
-        height: 1.32,
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        height: 1.4,
         color: color,
       );
 
-  /// Modern geometric brand / home / feature titles (`طاعة`, `المزيد`).
-  static TextStyle brandTitle(Color color, {double size = 22}) => TextStyle(
+  /// Modern geometric brand / main shell headers (`طاعة`, `المزيد`).
+  static TextStyle brandTitle(Color color, {double size = 23}) => TextStyle(
         fontFamily: AppFonts.bunyaad,
         fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w800,
+        height: 1.26,
+        color: color,
+      );
+
+  /// Crisp modern geometric screen & AppBar titles (Prayer, Quran, Adhkar, etc.).
+  static TextStyle screenTitle(Color color, {double size = 20.5}) => TextStyle(
+        fontFamily: AppFonts.bunyaad,
+        fontFamilyFallback: const [AppFonts.body],
+        fontSize: size,
+        fontWeight: FontWeight.w700,
         height: 1.28,
         color: color,
       );
 
-  /// Section headings across screens.
+  /// Heritage Arabic section headings across screens.
   static TextStyle sectionHeading(Color color, {double size = 16.5}) =>
       TextStyle(
         fontFamily: AppFonts.tasees,
         fontSize: size,
         fontWeight: FontWeight.w700,
-        height: 1.34,
+        height: 1.36,
         color: color,
       );
 
-  /// Prominent card titles (e.g. primary Adhkar photo cards, hero action cards).
+  /// Editorial serif card titles (primary Adhkar photo cards, hero action cards).
   static TextStyle cardTitle(
     Color color, {
     double size = 15.5,
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.bunyaad,
+        fontFamily: AppFonts.thmanyah,
         fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w700,
-        height: 1.30,
+        height: 1.36,
         color: color,
         shadows: shadows,
       );
 
-  /// Heritage highlight title (e.g. 99 Names of Allah, next prayer name).
+  /// Sacred / heritage highlight titles (99 Names of Allah, featured milestones).
   static TextStyle heritageTitle(
     Color color, {
-    double size = 18.5,
+    double size = 20,
     List<Shadow>? shadows,
   }) =>
       TextStyle(
         fontFamily: AppFonts.tasees,
         fontSize: size,
         fontWeight: FontWeight.w700,
-        height: 1.34,
+        height: 1.38,
         color: color,
         shadows: shadows,
       );
@@ -166,8 +186,8 @@ abstract final class AppTextStyles {
   /// Soulful editorial serif for long Hadith & Adhkar reading passages.
   static TextStyle editorialReading(
     Color color, {
-    double size = 16,
-    double height = 1.90,
+    double size = 15.8,
+    double height = 1.92,
   }) =>
       TextStyle(
         fontFamily: AppFonts.thmanyah,
@@ -213,20 +233,20 @@ class AppColors {
     required this.isDark,
   });
 
-  /// Exact Sapphire Blue for primary CTAs, hero accents & active badges.
-  Color get sapphire => TaaaBrand.sapphireBlue;
+  /// Exact Royal Burgundy (`#6E1B2E`).
+  Color get burgundy => TaaaBrand.royalBurgundy;
 
-  /// Exact Deep Navy.
-  Color get deepNavy => TaaaBrand.deepNavy;
+  /// Exact Dark Wine (`#2E0D16`).
+  Color get darkWine => TaaaBrand.darkWine;
 
-  /// Exact Soft Sky.
-  Color get softSky => TaaaBrand.softSky;
+  /// Exact Dusty Rose (`#EADCD9`).
+  Color get dustyRose => TaaaBrand.dustyRose;
 
-  /// Exact Bright Silver.
-  Color get silver => TaaaBrand.brightSilver;
+  /// Exact Rose Gold (`#C08552`).
+  Color get roseGold => TaaaBrand.roseGold;
 
-  /// High-contrast foreground on Sapphire Blue / Deep Navy surfaces.
-  Color get onSapphire => TaaaBrand.softSky;
+  /// High-contrast foreground on Royal Burgundy / Dark Wine surfaces.
+  Color get onBurgundy => TaaaBrand.dustyRose;
 
   /// Semantic card-level surface elevation step.
   Color get cardElevated =>
@@ -236,26 +256,26 @@ class AppColors {
   Color get error => isDark ? TaaaBrand.errorDark : TaaaBrand.errorLight;
 
   static const AppColors _light = AppColors(
-    bg: TaaaBrand.softSky,
+    bg: TaaaBrand.dustyRose,
     card: TaaaBrand.lightCard,
-    text: TaaaBrand.deepNavy,
+    text: TaaaBrand.darkWine,
     muted: TaaaBrand.lightMuted,
     line: TaaaBrand.lightLine,
-    main: TaaaBrand.sapphireBlue,
+    main: TaaaBrand.royalBurgundy,
     soft: TaaaBrand.lightSoft,
-    gold: TaaaBrand.sapphireBlue,
+    gold: TaaaBrand.roseGoldDeep,
     isDark: false,
   );
 
   static const AppColors _dark = AppColors(
-    bg: TaaaBrand.deepNavy,
+    bg: TaaaBrand.darkWine,
     card: TaaaBrand.darkCard,
-    text: TaaaBrand.softSky,
-    muted: TaaaBrand.brightSilver,
+    text: TaaaBrand.dustyRose,
+    muted: TaaaBrand.darkMuted,
     line: TaaaBrand.darkLine,
-    main: TaaaBrand.softSky,
-    soft: TaaaBrand.sapphireBlue,
-    gold: TaaaBrand.softSky,
+    main: TaaaBrand.dustyRose,
+    soft: TaaaBrand.royalBurgundy,
+    gold: TaaaBrand.roseGold,
     isDark: true,
   );
 
@@ -265,54 +285,36 @@ class AppColors {
 }
 
 class AppGradients {
-  /// **Deep Trench** — Unified calm diagonal background for Dark Mode
-  /// (`topRight → bottomLeft`: `#0F2027 → #203A43 → #2C5364`).
-  static const LinearGradient deepTrench = LinearGradient(
+  /// **Burgundy Night** — Unified royal diagonal background for Dark Mode
+  /// (`topRight → bottomLeft`: `#2E0D16 → #4B1422 → #6E1B2E`).
+  static const LinearGradient burgundyNight = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    stops: [0.0, 0.50, 1.0],
+    stops: [0.0, 0.52, 1.0],
     colors: [
-      TaaaBrand.deepTrenchStart,
-      TaaaBrand.deepTrenchMid,
-      TaaaBrand.deepTrenchEnd,
+      TaaaBrand.darkWine,
+      TaaaBrand.burgundyMid,
+      TaaaBrand.royalBurgundy,
     ],
   );
 
-  /// Optional subtle accent gradient (Crystal Falls).
-  static const LinearGradient crystalFalls = LinearGradient(
+  /// **Dusty Rose Day** — Soft warm diagonal background for Light Mode
+  /// (`topRight → bottomLeft`: `#F5ECEA → #EADCD9 → #DEC8C3`).
+  static const LinearGradient dustyDay = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
+    stops: [0.0, 0.54, 1.0],
     colors: [
-      TaaaBrand.crystalFallsStart,
-      TaaaBrand.crystalFallsEnd,
+      TaaaBrand.lightBgTop,
+      TaaaBrand.dustyRose,
+      TaaaBrand.lightBgBottom,
     ],
   );
 
-  /// Optional calm secondary gradient (Blue Steel).
-  static const LinearGradient blueSteel = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [
-      TaaaBrand.blueSteelStart,
-      TaaaBrand.blueSteelEnd,
-    ],
-  );
-
-  /// Primary screen background gradient:
-  /// - Dark Mode: **Deep Trench** (`#0F2027 → #203A43 → #2C5364`).
-  /// - Light Mode: Original **Soft Sky** gradient (never forces dark background).
-  static LinearGradient scaffold(AppColors c) => c.isDark
-      ? deepTrench
-      : const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          stops: [0.0, 0.52, 1.0],
-          colors: [
-            Color(0xFFE8EEF7),
-            TaaaBrand.softSky,
-            Color(0xFFCBD4E3),
-          ],
-        );
+  /// Primary screen background gradient derived strictly from the official
+  /// Royal Burgundy / Dark Wine / Dusty Rose / Rose Gold palette.
+  static LinearGradient scaffold(AppColors c) =>
+      c.isDark ? burgundyNight : dustyDay;
 
   static LinearGradient card(AppColors c) => LinearGradient(
         begin: Alignment.topRight,
@@ -323,28 +325,40 @@ class AppGradients {
                 TaaaBrand.darkCard,
               ]
             : const [
-                Color(0xFFF3F6FB),
+                Color(0xFFFCF7F5),
                 TaaaBrand.lightCard,
               ],
       );
 
-  static LinearGradient obsidianHero() => const LinearGradient(
+  /// Rich Royal Burgundy → Dark Wine hero gradient.
+  static LinearGradient burgundyHero() => const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        stops: [0.0, 0.50, 1.0],
+        stops: [0.0, 0.52, 1.0],
         colors: [
-          TaaaBrand.sapphireBlue,
-          Color(0xFF11264F),
-          TaaaBrand.deepNavy,
+          TaaaBrand.royalBurgundy,
+          TaaaBrand.burgundyMid,
+          TaaaBrand.darkWine,
         ],
       );
 
-  static LinearGradient sapphireAction() => const LinearGradient(
+  /// Warm Rose Gold primary action gradient.
+  static LinearGradient roseGoldAction() => const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
         colors: [
-          Color(0xFF23478A),
-          TaaaBrand.sapphireBlue,
+          TaaaBrand.roseGoldLight,
+          TaaaBrand.roseGold,
+        ],
+      );
+
+  /// Deep Royal Burgundy action gradient (used for active controls & switches).
+  static LinearGradient burgundyAction() => const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          Color(0xFF88243B),
+          TaaaBrand.royalBurgundy,
         ],
       );
 }
@@ -355,12 +369,12 @@ class AppTheme {
     final errorColor = c.error;
     final scheme = ColorScheme(
       brightness: dark ? Brightness.dark : Brightness.light,
-      primary: TaaaBrand.sapphireBlue,
-      onPrimary: TaaaBrand.softSky,
-      secondary: dark ? TaaaBrand.brightSilver : TaaaBrand.deepNavy,
-      onSecondary: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
+      primary: TaaaBrand.royalBurgundy,
+      onPrimary: TaaaBrand.dustyRose,
+      secondary: TaaaBrand.roseGold,
+      onSecondary: TaaaBrand.darkWine,
       error: errorColor,
-      onError: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
+      onError: dark ? TaaaBrand.darkWine : TaaaBrand.dustyRose,
       surface: c.card,
       onSurface: c.text,
       surfaceContainerHighest: c.cardElevated,
@@ -371,9 +385,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          dark ? TaaaBrand.deepTrenchStart : c.bg,
-      fontFamily: 'Tajawal',
+      scaffoldBackgroundColor: dark ? TaaaBrand.darkWine : c.bg,
+      fontFamily: AppFonts.body,
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: c.text,
@@ -417,14 +430,9 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.xl),
           side: BorderSide(color: c.line),
         ),
-        titleTextStyle: TextStyle(
-          fontFamily: 'Tajawal',
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
-          color: c.text,
-        ),
+        titleTextStyle: AppTextStyles.screenTitle(c.text, size: 18),
         contentTextStyle: TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           fontSize: 14,
           color: c.muted,
           height: 1.55,
@@ -442,13 +450,12 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor:
-            dark ? TaaaBrand.sapphireBlue : TaaaBrand.deepNavy,
+        backgroundColor: dark ? TaaaBrand.royalBurgundy : TaaaBrand.darkWine,
         contentTextStyle: const TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
-          color: TaaaBrand.softSky,
+          color: TaaaBrand.dustyRose,
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -463,27 +470,27 @@ class AppTheme {
           side: BorderSide(color: c.line),
         ),
         textStyle: TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           color: c.text,
           fontSize: 14,
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.card,
-        selectedColor: TaaaBrand.sapphireBlue,
+        selectedColor: TaaaBrand.royalBurgundy,
         disabledColor: c.soft,
-        secondarySelectedColor: TaaaBrand.sapphireBlue,
+        secondarySelectedColor: TaaaBrand.royalBurgundy,
         labelStyle: TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: c.text,
         ),
         secondaryLabelStyle: const TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: TaaaBrand.softSky,
+          color: TaaaBrand.dustyRose,
         ),
         side: BorderSide(color: c.line),
         shape: RoundedRectangleBorder(
@@ -493,13 +500,13 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.softSky;
+            return TaaaBrand.dustyRose;
           }
-          return dark ? TaaaBrand.brightSilver : TaaaBrand.sapphireBlue;
+          return dark ? TaaaBrand.darkMuted : TaaaBrand.royalBurgundy;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.sapphireBlue;
+            return dark ? TaaaBrand.roseGold : TaaaBrand.royalBurgundy;
           }
           return c.cardElevated;
         }),
@@ -508,18 +515,18 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.sapphireBlue;
+            return TaaaBrand.royalBurgundy;
           }
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(TaaaBrand.softSky),
+        checkColor: WidgetStateProperty.all(TaaaBrand.dustyRose),
         side: BorderSide(color: c.muted, width: 1.5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+        color: dark ? TaaaBrand.roseGold : TaaaBrand.royalBurgundy,
         linearTrackColor: c.line,
         circularTrackColor: c.line,
       ),
@@ -527,23 +534,23 @@ class AppTheme {
       dividerColor: c.line,
       iconTheme: IconThemeData(color: c.text),
       listTileTheme: ListTileThemeData(
-        iconColor: c.main,
+        iconColor: c.gold,
         textColor: c.text,
         subtitleTextStyle: TextStyle(
-          fontFamily: 'Tajawal',
+          fontFamily: AppFonts.body,
           fontSize: 12.5,
           color: c.muted,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: TaaaBrand.sapphireBlue,
-          foregroundColor: TaaaBrand.softSky,
+          backgroundColor: TaaaBrand.royalBurgundy,
+          foregroundColor: TaaaBrand.dustyRose,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
-            fontFamily: 'Tajawal',
+            fontFamily: AppFonts.body,
             fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
@@ -551,13 +558,13 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: TaaaBrand.sapphireBlue,
-          foregroundColor: TaaaBrand.softSky,
+          backgroundColor: TaaaBrand.royalBurgundy,
+          foregroundColor: TaaaBrand.dustyRose,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
-            fontFamily: 'Tajawal',
+            fontFamily: AppFonts.body,
             fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
@@ -565,9 +572,9 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+          foregroundColor: dark ? TaaaBrand.roseGold : TaaaBrand.royalBurgundy,
           textStyle: const TextStyle(
-            fontFamily: 'Tajawal',
+            fontFamily: AppFonts.body,
             fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
@@ -580,15 +587,15 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
-            fontFamily: 'Tajawal',
+            fontFamily: AppFonts.body,
             fontWeight: FontWeight.w700,
             fontSize: 14,
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: TaaaBrand.sapphireBlue,
-        foregroundColor: TaaaBrand.softSky,
+        backgroundColor: dark ? TaaaBrand.roseGold : TaaaBrand.royalBurgundy,
+        foregroundColor: dark ? TaaaBrand.darkWine : TaaaBrand.dustyRose,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -597,8 +604,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.card,
-        hintStyle: TextStyle(color: c.muted, fontFamily: 'Tajawal'),
-        labelStyle: TextStyle(color: c.muted, fontFamily: 'Tajawal'),
+        hintStyle: TextStyle(color: c.muted, fontFamily: AppFonts.body),
+        labelStyle: TextStyle(color: c.muted, fontFamily: AppFonts.body),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         border: OutlineInputBorder(
@@ -612,7 +619,7 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(
-            color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+            color: dark ? TaaaBrand.roseGold : TaaaBrand.royalBurgundy,
             width: 1.5,
           ),
         ),

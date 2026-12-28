@@ -260,11 +260,11 @@ class MoreScreen extends StatelessWidget {
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
                       colors: c.isDark
-                          ? const [Color(0xFF1B3A73), Color(0xFF0A1631)]
-                          : const [Color(0xFF1B3A73), Color(0xFF0A1631)],
+                          ? const [Color(0xFF6E1B2E), Color(0xFF2E0D16)]
+                          : const [Color(0xFF6E1B2E), Color(0xFF2E0D16)],
                     ),
                     border: Border.all(
-                      color: const Color(0xFFD8E2F0).withValues(alpha: 0.28),
+                      color: const Color(0xFFEADCD9).withValues(alpha: 0.28),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -283,16 +283,16 @@ class MoreScreen extends StatelessWidget {
                             height: 40,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xFFD8E2F0)
+                              color: const Color(0xFFEADCD9)
                                   .withValues(alpha: 0.18),
                               border: Border.all(
-                                color: const Color(0xFFD8E2F0)
+                                color: const Color(0xFFEADCD9)
                                     .withValues(alpha: 0.50),
                               ),
                             ),
                             child: const Icon(
                               Icons.code_rounded,
-                              color: Color(0xFFD8E2F0),
+                              color: Color(0xFFEADCD9),
                               size: 20,
                             ),
                           ),
@@ -396,8 +396,8 @@ class _MorePhotoGridCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF0A1631).withValues(alpha: 0.24),
-            const Color(0xFF0A1631).withValues(alpha: 0.88),
+            const Color(0xFF2E0D16).withValues(alpha: 0.24),
+            const Color(0xFF2E0D16).withValues(alpha: 0.88),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,14 +410,14 @@ class _MorePhotoGridCard extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.38),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFFD8E2F0).withValues(alpha: 0.50),
+                    color: const Color(0xFFEADCD9).withValues(alpha: 0.50),
                     width: 0.8,
                   ),
                 ),
                 child: Icon(
                   item.icon,
                   size: 18,
-                  color: const Color(0xFFD8E2F0),
+                  color: const Color(0xFFEADCD9),
                 ),
               ),
               Column(
@@ -501,8 +501,8 @@ class _MoreWidePhotoCard extends StatelessWidget {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF0A1631).withValues(alpha: 0.42),
-            const Color(0xFF0A1631).withValues(alpha: 0.88),
+            const Color(0xFF2E0D16).withValues(alpha: 0.42),
+            const Color(0xFF2E0D16).withValues(alpha: 0.88),
           ],
           child: Row(
             children: [
@@ -513,10 +513,10 @@ class _MoreWidePhotoCard extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.36),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFD8E2F0).withValues(alpha: 0.45),
+                    color: const Color(0xFFEADCD9).withValues(alpha: 0.45),
                   ),
                 ),
-                child: Icon(icon, size: 20, color: const Color(0xFFD8E2F0)),
+                child: Icon(icon, size: 20, color: const Color(0xFFEADCD9)),
               ),
               const SizedBox(width: 12),
               Expanded(

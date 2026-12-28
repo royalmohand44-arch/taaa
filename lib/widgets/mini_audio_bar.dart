@@ -44,20 +44,26 @@ class MiniAudioBar extends StatelessWidget {
                       children: [
                         IconButton.filled(
                           style: IconButton.styleFrom(
-                            backgroundColor: TaaaBrand.sapphireBlue,
-                            foregroundColor: TaaaBrand.softSky,
+                            backgroundColor: c.isDark
+                                ? TaaaBrand.roseGold
+                                : TaaaBrand.royalBurgundy,
+                            foregroundColor: c.isDark
+                                ? TaaaBrand.darkWine
+                                : TaaaBrand.dustyRose,
                             minimumSize: const Size(38, 38),
                           ),
                                     onPressed: audio.isLoading
                                         ? null
                                         : audio.togglePlayPause,
                                     icon: audio.isLoading
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             width: 16,
                                             height: 16,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              color: TaaaBrand.softSky,
+                                              color: c.isDark
+                                                  ? TaaaBrand.darkWine
+                                                  : TaaaBrand.dustyRose,
                                             ),
                                           )
                                         : AnimatedSwitcher(

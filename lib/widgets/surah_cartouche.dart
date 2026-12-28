@@ -143,26 +143,26 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     final midY = h / 2;
     final isDark = paper.computeLuminance() < 0.35;
 
-    // Color palette matching the reference's rich emerald/gold harmony
-    final wingBgDark = isDark ? const Color(0xFF0A1631) : const Color(0xFF1B3A73);
+    // Pure monochrome black & white palette dedicated to the Quran Mushaf page
+    final wingBgDark = isDark ? const Color(0xFF0A0A0A) : const Color(0xFF1A1A1A);
     final wingBgLight =
-        isDark ? const Color(0xFF1B3A73) : const Color(0xFF1B3A73);
+        isDark ? const Color(0xFF262626) : const Color(0xFF333333);
     final vineColor = isDark
-        ? const Color(0xFFD8E2F0).withValues(alpha: 0.90)
-        : const Color(0xFFECF1F8);
+        ? const Color(0xFFE6E6E6).withValues(alpha: 0.90)
+        : const Color(0xFFF5F5F5);
     final outlineColor = isDark
-        ? gold.withValues(alpha: 0.85)
-        : const Color(0xFF1B3A73);
+        ? const Color(0xFFD9D9D9).withValues(alpha: 0.85)
+        : const Color(0xFF1A1A1A);
     final plaqueFill = isDark
-        ? const Color(0xFF0F2044)
-        : Color.lerp(paper, const Color(0xFFD8E2F0), 0.28)!;
+        ? const Color(0xFF0D0D0D)
+        : Color.lerp(paper, const Color(0xFFEDEDED), 0.35)!;
     final petalLight = isDark
-        ? const Color(0xFFB9BFCB)
-        : const Color(0xFFD8E2F0);
+        ? const Color(0xFFBFBFBF)
+        : const Color(0xFFE5E5E5);
     final petalTip = isDark
-        ? const Color(0xFF1B3A73)
-        : const Color(0xFFB9BFCB);
-    final beadAccent = isDark ? gold : const Color(0xFFB9BFCB);
+        ? const Color(0xFF404040)
+        : const Color(0xFFB3B3B3);
+    final beadAccent = isDark ? const Color(0xFFE0E0E0) : const Color(0xFFCCCCCC);
 
     final outerRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(1.2, 1.5, w - 2.4, h - 3.0),
@@ -176,7 +176,7 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     // 1. Outer cream/gold backing & subtle shadow
     canvas.drawRRect(
       outerRect,
-      Paint()..color = isDark ? const Color(0xFF0A1631) : const Color(0xFFECF1F8),
+      Paint()..color = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
     );
 
     // 2. Clipped rich arabesque background across the entire bar

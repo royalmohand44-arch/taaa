@@ -123,36 +123,55 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   _ReaderTone _effectiveTone(AppColors colors) {
     if (_toneOverride != null) return _toneOverride!;
-    if (colors.isDark) return _ReaderTone.night;
-    // Time-of-day ambient paper tone: crisp daylight, warm sunset parchment, night eye-comfort.
-    final hour = DateTime.now().hour;
-    if (hour >= 21 || hour < 6) return _ReaderTone.night;
-    if (hour >= 17 || hour < 9) return _ReaderTone.parchment;
-    return _ReaderTone.pure;
+    return colors.isDark ? _ReaderTone.night : _ReaderTone.pure;
   }
 
   Color _backgroundForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFFECF1F8),
+        _ReaderTone.parchment => const Color(0xFFFFFFFF),
         _ReaderTone.pure => const Color(0xFFFFFFFF),
-        _ReaderTone.night => const Color(0xFF0A1631),
+        _ReaderTone.night => const Color(0xFF000000),
       };
 
   Color _inkForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF0A1631),
-        _ReaderTone.pure => const Color(0xFF0A1631),
-        _ReaderTone.night => const Color(0xFFD8E2F0),
+        _ReaderTone.parchment => const Color(0xFF000000),
+        _ReaderTone.pure => const Color(0xFF000000),
+        _ReaderTone.night => const Color(0xFFFFFFFF),
       };
 
   Color _mutedForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF3E5273),
-        _ReaderTone.pure => const Color(0xFFB9BFCB),
-        _ReaderTone.night => const Color(0xFFB9BFCB),
+        _ReaderTone.parchment => const Color(0xFF595959),
+        _ReaderTone.pure => const Color(0xFF595959),
+        _ReaderTone.night => const Color(0xFFB3B3B3),
       };
 
+  AppColors _monoColors(_ReaderTone tone) => tone == _ReaderTone.night
+      ? const AppColors(
+          bg: Color(0xFF000000),
+          card: Color(0xFF111111),
+          text: Color(0xFFFFFFFF),
+          muted: Color(0xFFB3B3B3),
+          line: Color(0xFF2E2E2E),
+          main: Color(0xFFFFFFFF),
+          soft: Color(0xFF242424),
+          gold: Color(0xFFE0E0E0),
+          isDark: true,
+        )
+      : const AppColors(
+          bg: Color(0xFFFFFFFF),
+          card: Color(0xFFF7F7F7),
+          text: Color(0xFF000000),
+          muted: Color(0xFF595959),
+          line: Color(0xFFDCDCDC),
+          main: Color(0xFF000000),
+          soft: Color(0xFFEAEAEA),
+          gold: Color(0xFF262626),
+          isDark: false,
+        );
+
   Color _ornamentForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF1B3A73),
-        _ReaderTone.pure => const Color(0xFF3E5273),
-        _ReaderTone.night => const Color(0xFFB9BFCB),
+        _ReaderTone.parchment => const Color(0xFF1A1A1A),
+        _ReaderTone.pure => const Color(0xFF1A1A1A),
+        _ReaderTone.night => const Color(0xFFE0E0E0),
       };
 
   String _arabicDigits(int value) {
@@ -413,7 +432,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// Opens a separate, dedicated bottom sheet below for Tafseer Al-Muyassar
   /// while keeping the tapped verse highlighted on the Mushaf page above.
   void _showTafseerSheet(Verse verse) {
-    final colors = context.appColors;
+    final tone = _effectiveTone(context.appColors);
+    final colors = _monoColors(tone);
     final key = '${verse.surahId}:${verse.num}';
     final tafseerFuture =
         TafseerService.instance.getMuyassar(verse.surahId, verse.num);
@@ -672,8 +692,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         .toDouble();
 
     final pillBg = colors.isDark
-        ? const Color(0xFF0A1631).withValues(alpha: 0.94)
-        : const Color(0xFF0A1631).withValues(alpha: 0.95);
+        ? const Color(0xFF111111).withValues(alpha: 0.96)
+        : const Color(0xFF000000).withValues(alpha: 0.94);
 
     Widget actionBtn({
       required IconData icon,
@@ -753,7 +773,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       color: pillBg,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: const Color(0xFFD8E2F0).withValues(alpha: 0.50),
+                        color: Colors.white.withValues(alpha: 0.35),
                         width: 1.0,
                       ),
                     ),
@@ -765,8 +785,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               : Icons.play_arrow_rounded,
                           label: isPlaying ? 'إيقاف' : 'تلاوة',
                           iconColor: isPlaying
-                              ? const Color(0xFFE58A8A)
-                              : const Color(0xFFD8E2F0),
+                              ? const Color(0xFFD9D9D9)
+                              : Colors.white,
                           onTap: () {
                             if (isPlaying) {
                               services.audio.stop();
@@ -782,7 +802,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         actionBtn(
                           icon: Icons.auto_stories_rounded,
                           label: 'تفسير',
-                          iconColor: const Color(0xFFD8E2F0),
+                          iconColor: Colors.white,
                           onTap: () => _showTafseerSheet(verse),
                         ),
                         actionBtn(
@@ -791,8 +811,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               : Icons.bookmark_border_rounded,
                           label: bookmarked ? 'محفوظة' : 'حفظ',
                           iconColor: bookmarked
-                              ? const Color(0xFFD8E2F0)
-                              : Colors.white,
+                              ? const Color(0xFFFFFFFF)
+                              : const Color(0xFFE0E0E0),
                           onTap: () async {
                             await services.cache.toggleBookmark(
                               key: key,
@@ -819,8 +839,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               : Icons.push_pin_outlined,
                           label: isMarkedStop ? 'معلّمة' : 'علامة',
                           iconColor: isMarkedStop
-                              ? const Color(0xFFD8E2F0)
-                              : Colors.white,
+                              ? const Color(0xFFFFFFFF)
+                              : const Color(0xFFE0E0E0),
                           onTap: () async {
                             final marked =
                                 await services.cache.toggleStopHighlight(key);
@@ -1420,8 +1440,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
-    final colors = context.appColors;
-    final tone = _effectiveTone(colors);
+    final tone = _effectiveTone(context.appColors);
+    final colors = _monoColors(tone);
     final pageBackground = _backgroundForTone(tone);
     final topPad = systemTopInset(context);
     final bottomPad = systemBottomInset(context);
@@ -1672,17 +1692,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _toneDot(
-                            _ReaderTone.parchment,
-                            const Color(0xFFECF1F8),
-                            'نهاري',
+                            _ReaderTone.pure,
+                            const Color(0xFFFFFFFF),
+                            'أبيض',
                             tone,
                             colors,
                           ),
                           const SizedBox(width: 10),
                           _toneDot(
                             _ReaderTone.night,
-                            const Color(0xFF0A1631),
-                            'ليلي',
+                            const Color(0xFF000000),
+                            'أسود',
                             tone,
                             colors,
                           ),
@@ -1778,7 +1798,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
                                           color: active
-                                              ? Colors.white
+                                              ? (colors.isDark
+                                                  ? Colors.black
+                                                  : Colors.white)
                                               : colors.text,
                                         ),
                                       ),

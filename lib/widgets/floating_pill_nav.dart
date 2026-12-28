@@ -75,7 +75,7 @@ class FloatingPillNav extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: TaaaBrand.deepNavy.withValues(alpha: isDark ? 0.42 : 0.14),
+              color: TaaaBrand.darkWine.withValues(alpha: isDark ? 0.48 : 0.14),
               blurRadius: 18,
               offset: const Offset(0, 6),
             ),
@@ -86,7 +86,7 @@ class FloatingPillNav extends StatelessWidget {
             final item = items[i];
             final active = i == currentIndex;
             final fg = active
-                ? (isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue)
+                ? (isDark ? TaaaBrand.darkWine : TaaaBrand.royalBurgundy)
                 : c.muted;
 
             return Expanded(
@@ -103,8 +103,8 @@ class FloatingPillNav extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? (isDark
-                            ? TaaaBrand.sapphireBlue
-                            : TaaaBrand.sapphireBlue.withValues(alpha: 0.13))
+                            ? TaaaBrand.roseGold
+                            : TaaaBrand.royalBurgundy.withValues(alpha: 0.12))
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(26),
                   ),

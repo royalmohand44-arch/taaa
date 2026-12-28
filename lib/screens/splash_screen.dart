@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'main_shell.dart';
 
-/// Fast, clean static splash screen (Sapphire Blue & Deep Navy identity)
-/// with zero looping animations so the app launches instantaneously.
+/// Fast, clean static splash screen (Royal Burgundy, Dark Wine, Dusty Rose &
+/// Rose Gold identity) with zero looping animations for instant launch.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -34,49 +34,28 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F2027),
+      backgroundColor: TaaaBrand.darkWine,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _goHome,
-        child: const SizedBox.expand(
+        child: SizedBox.expand(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                stops: [0.0, 0.50, 1.0],
-                colors: [
-                  Color(0xFF0F2027),
-                  Color(0xFF203A43),
-                  Color(0xFF2C5364),
-                ],
-              ),
+            decoration: const BoxDecoration(
+              gradient: AppGradients.burgundyNight,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _SplashEmblem(),
-                SizedBox(height: 18),
+                const _SplashEmblem(),
+                const SizedBox(height: 18),
                 Text(
                   'طاعة',
-                  style: TextStyle(
-                    fontFamily: AppFonts.bunyaad,
-                    fontFamilyFallback: [AppFonts.body],
-                    fontSize: 40,
-                    fontWeight: FontWeight.w900,
-                    height: 1.24,
-                    color: Color(0xFFD8E2F0),
-                  ),
+                  style: AppTextStyles.splashBrand(TaaaBrand.dustyRose),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
                   'الصلاة • القرآن • الأذكار',
-                  style: TextStyle(
-                    fontFamily: AppFonts.tasees,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w400,
-                    color: Color(0xFFD8E2F0),
-                  ),
+                  style: AppTextStyles.splashTagline(TaaaBrand.roseGoldLight),
                 ),
               ],
             ),
@@ -93,14 +72,21 @@ class _SplashEmblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 108,
-      height: 108,
+      width: 112,
+      height: 112,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: const Color(0x66D8E2F0),
-          width: 1.2,
+          color: TaaaBrand.roseGold.withValues(alpha: 0.55),
+          width: 1.4,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: TaaaBrand.darkAbyss.withValues(alpha: 0.45),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Image.asset(

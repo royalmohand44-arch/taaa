@@ -91,7 +91,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: c.isDark
-                        ? const Color(0xFF0F2044)
+                        ? const Color(0xFF3D121E)
                         : Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
@@ -249,11 +249,11 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                       decoration: BoxDecoration(
                         color: c.isDark
                             ? (active
-                                ? const Color(0xFF142A56)
-                                : const Color(0xFF0F2044))
+                                ? const Color(0xFF521625)
+                                : const Color(0xFF3D121E))
                             : (active
-                                ? const Color(0xFFECF1F8)
-                                : const Color(0xFFD8E2F0)),
+                                ? const Color(0xFFF8F1EF)
+                                : const Color(0xFFEADCD9)),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: active
@@ -298,8 +298,8 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                           size: 21,
                                           color: isPlayingThis
                                               ? (c.isDark
-                                                  ? TaaaBrand.deepNavy
-                                                  : TaaaBrand.softSky)
+                                                  ? TaaaBrand.darkWine
+                                                  : TaaaBrand.dustyRose)
                                               : c.gold,
                                         ),
                                       ),
@@ -395,8 +395,8 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                                 fontWeight: FontWeight.w800,
                                                 color: selected
                                                     ? (c.isDark
-                                                        ? TaaaBrand.deepNavy
-                                                        : TaaaBrand.softSky)
+                                                        ? TaaaBrand.darkWine
+                                                        : TaaaBrand.dustyRose)
                                                     : c.muted,
                                               ),
                                             ),

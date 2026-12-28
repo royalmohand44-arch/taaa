@@ -1122,14 +1122,14 @@ class _PrayerScreenState extends State<PrayerScreen>
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: c.isDark
-                    ? [const Color(0xFF1B3A73), const Color(0xFF0A1631)]
-                    : [const Color(0xFF1B3A73), const Color(0xFF0A1631)],
+                    ? [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)]
+                    : [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)],
               ),
             ),
             child: Row(
               children: [
                 const Icon(Icons.table_chart_rounded,
-                    color: Color(0xFFD8E2F0), size: 20),
+                    color: Color(0xFFEADCD9), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1153,7 +1153,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFD8E2F0),
+                      color: Color(0xFFEADCD9),
                     ),
                   ),
                 ),

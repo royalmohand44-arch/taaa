@@ -182,14 +182,14 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
             end: Alignment.bottomCenter,
             colors: c.isDark
                 ? [
-                    const Color(0xFF0A1631),
-                    const Color(0xFF0A1631),
-                    const Color(0xFF0A1631),
+                    const Color(0xFF2E0D16),
+                    const Color(0xFF2E0D16),
+                    const Color(0xFF2E0D16),
                   ]
                 : [
-                    const Color(0xFFD8E2F0),
-                    const Color(0xFFC9D2DF),
-                    const Color(0xFFD8E2F0),
+                    const Color(0xFFEADCD9),
+                    const Color(0xFFE1D0CC),
+                    const Color(0xFFEADCD9),
                   ],
           ),
           border: Border.all(
@@ -219,8 +219,8 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       radius: 0.78,
                       colors: [
                         (widget.justCompletedRound
-                                ? const Color(0xFFD8E2F0)
-                                : const Color(0xFF1B3A73))
+                                ? const Color(0xFFEADCD9)
+                                : const Color(0xFF6E1B2E))
                             .withValues(
                                 alpha: (c.isDark ? 0.16 : 0.10) +
                                     _gatePulse * 0.12),
@@ -261,11 +261,11 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.bottomCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0A1631)
-                            : const Color(0xFFD8E2F0),
+                            ? const Color(0xFF2E0D16)
+                            : const Color(0xFFEADCD9),
                         (c.isDark
-                                ? const Color(0xFF0A1631)
-                                : const Color(0xFFD8E2F0))
+                                ? const Color(0xFF2E0D16)
+                                : const Color(0xFFEADCD9))
                             .withValues(alpha: 0.0),
                       ],
                     ),
@@ -284,11 +284,11 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.topCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0A1631)
-                            : const Color(0xFFD8E2F0),
+                            ? const Color(0xFF2E0D16)
+                            : const Color(0xFFEADCD9),
                         (c.isDark
-                                ? const Color(0xFF0A1631)
-                                : const Color(0xFFD8E2F0))
+                                ? const Color(0xFF2E0D16)
+                                : const Color(0xFFEADCD9))
                             .withValues(alpha: 0.0),
                       ],
                     ),
@@ -402,7 +402,7 @@ class _AmberTasbihPainter extends CustomPainter {
     final gateRing = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8 + gatePulse * 1.8
-      ..color = (completed ? const Color(0xFFD8E2F0) : accentGold)
+      ..color = (completed ? const Color(0xFFEADCD9) : accentGold)
           .withValues(alpha: 0.34 + gatePulse * 0.56);
     canvas.drawCircle(
       gateCenter,
@@ -433,13 +433,13 @@ class _AmberTasbihPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4.6
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF0A1631),
+        ..color = const Color(0xFF2E0D16),
     );
     // Subtle weave ticks advancing smoothly with the beads
     final weavePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3
-      ..color = const Color(0xFF1B3A73).withValues(alpha: 0.65);
+      ..color = const Color(0xFF6E1B2E).withValues(alpha: 0.65);
     final weaveShift = (beadPos * beadAngleStep) % 0.05;
     for (var a = cordStart - weaveShift; a <= cordStart + cordSweep; a += 0.05) {
       final p = _pointOnArc(a, size);
@@ -505,11 +505,11 @@ class _AmberTasbihPainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Color(0xFF0A1631),
-            Color(0xFF365FA3),
-            Color(0xFFD8E2F0),
-            Color(0xFF1B3A73),
-            Color(0xFF071024),
+            Color(0xFF2E0D16),
+            Color(0xFF96344B),
+            Color(0xFFEADCD9),
+            Color(0xFF6E1B2E),
+            Color(0xFF1F080E),
           ],
         ).createShader(discRect),
     );
@@ -573,11 +573,11 @@ class _AmberTasbihPainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Color(0xFF0F2044),
-            Color(0xFF295197),
-            Color(0xFFD8E2F0),
-            Color(0xFFB9BFCB),
-            Color(0xFF0A1631),
+            Color(0xFF3D121E),
+            Color(0xFF8A283F),
+            Color(0xFFEADCD9),
+            Color(0xFFC08552),
+            Color(0xFF2E0D16),
           ],
           stops: [0.0, 0.24, 0.46, 0.72, 1.0],
         ).createShader(rect),
@@ -602,7 +602,7 @@ class _AmberTasbihPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
-        ..color = const Color(0xFF0A1631).withValues(alpha: 0.55),
+        ..color = const Color(0xFF2E0D16).withValues(alpha: 0.55),
     );
   }
 
@@ -631,7 +631,7 @@ class _AmberTasbihPainter extends CustomPainter {
         center,
         r * 1.18,
         Paint()
-          ..color = const Color(0xFFD8E2F0).withValues(alpha: gatePulse * 0.32)
+          ..color = const Color(0xFFEADCD9).withValues(alpha: gatePulse * 0.32)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       );
     }
@@ -648,10 +648,10 @@ class _AmberTasbihPainter extends CustomPainter {
           center: const Alignment(-0.32, -0.36),
           radius: 1.05,
           colors: [
-            Color.lerp(const Color(0xFF3B64AB), const Color(0xFF1B3A73), toneShift)!,
-            Color.lerp(const Color(0xFF142A56), const Color(0xFF0F2044), toneShift)!,
-            const Color(0xFF0A1631),
-            const Color(0xFF071024),
+            Color.lerp(const Color(0xFFA03B52), const Color(0xFF6E1B2E), toneShift)!,
+            Color.lerp(const Color(0xFF521625), const Color(0xFF3D121E), toneShift)!,
+            const Color(0xFF2E0D16),
+            const Color(0xFF1F080E),
           ],
           stops: const [0.0, 0.34, 0.68, 1.0],
         ).createShader(rect),
@@ -679,8 +679,8 @@ class _AmberTasbihPainter extends CustomPainter {
       swirlPaint
         ..strokeWidth = 3.2 - i * 0.6
         ..color = (i.isEven
-                ? const Color(0xFFD8E2F0)
-                : const Color(0xFF0A1631))
+                ? const Color(0xFFEADCD9)
+                : const Color(0xFF2E0D16))
             .withValues(alpha: i.isEven ? 0.22 : 0.32);
       canvas.drawPath(path, swirlPaint);
     }
@@ -693,7 +693,7 @@ class _AmberTasbihPainter extends CustomPainter {
         height: r * 0.38,
       ),
       Paint()
-        ..color = const Color(0xFFB9BFCB).withValues(alpha: 0.26)
+        ..color = const Color(0xFFC08552).withValues(alpha: 0.26)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
 
@@ -726,7 +726,7 @@ class _AmberTasbihPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
-        ..color = const Color(0xFF071024).withValues(alpha: 0.45),
+        ..color = const Color(0xFF1F080E).withValues(alpha: 0.45),
     );
 
     canvas.restore();

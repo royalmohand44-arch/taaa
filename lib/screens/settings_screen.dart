@@ -113,10 +113,10 @@ class SettingsScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         for (final entry in const [
-                          (TaaaBrand.deepNavy, 'كحلي'),
-                          (TaaaBrand.sapphireBlue, 'ياقوتي'),
-                          (TaaaBrand.softSky, 'سماوي'),
-                          (TaaaBrand.brightSilver, 'فضي'),
+                          (TaaaBrand.darkWine, 'نبيذ داكن'),
+                          (TaaaBrand.royalBurgundy, 'عنّابي ملكي'),
+                          (TaaaBrand.roseGold, 'ذهب وردي'),
+                          (TaaaBrand.dustyRose, 'وردي مغبر'),
                         ])
                           Expanded(
                             child: Column(
@@ -565,8 +565,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF1B3A73), const Color(0xFF0A1631)]
-                        : [const Color(0xFF1B3A73), const Color(0xFF0A1631)],
+                        ? [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)]
+                        : [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -591,7 +591,7 @@ class SettingsScreen extends StatelessWidget {
                               height: 52,
                               color: Colors.white.withValues(alpha: 0.14),
                               child: const Icon(Icons.mosque_rounded,
-                                  color: Color(0xFFD8E2F0)),
+                                  color: Color(0xFFEADCD9)),
                             ),
                           ),
                         ),
@@ -634,7 +634,7 @@ class SettingsScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           const Icon(Icons.code_rounded,
-                              color: Color(0xFFD8E2F0), size: 18),
+                              color: Color(0xFFEADCD9), size: 18),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Column(
@@ -651,7 +651,7 @@ class SettingsScreen extends StatelessWidget {
                                 Text(
                                   AppInfo.developer,
                                   style: TextStyle(
-                                    color: Color(0xFFD8E2F0),
+                                    color: Color(0xFFEADCD9),
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
                                   ),
