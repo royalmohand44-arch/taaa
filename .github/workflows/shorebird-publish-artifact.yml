@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
       actions: read
 
     steps:
@@ -201,3 +201,28 @@ jobs:
               --latest
           fi
           echo "::notice::PUBLISHED_TAAA_APK_TAG=${TAG}"
+
+      - name: Publish Direct Pre-Release APK to current repository (1-tap download)
+        if: ${{ inputs.publish_to_taaa_apk == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}-preview"
+          DIRECT_APK="out/MR1-TAAA-${VERSION}.apk"
+          cp out/MR1-TAAA.apk "$DIRECT_APK"
+          BODY="$(printf -- "- **طاعة | TAA'A v%s+%s** — تحميل مباشر (معاينة موقّعة، ترقية فوق النسخة الحالية بدون فقدان بيانات)\n- %s\n- اضغط على \`MR1-TAAA-%s.apk\` للتحميل المباشر.\n" "$VERSION" "$BUILD" "$NOTES" "$VERSION")"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DIRECT_APK" --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" "$DIRECT_APK" \
+              --repo "$REPO" \
+              --prerelease \
+              --title "طاعة | TAA'A v${VERSION}+${BUILD} (تحميل مباشر)" \
+              --notes "$BODY"
+          fi
+          echo "::notice::DIRECT_APK_TAG=${TAG}"
