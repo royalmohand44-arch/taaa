@@ -173,7 +173,7 @@ class PrayerService {
 
   /// Apply a city preset and automatically select the matching calculation method.
   Future<void> applyCityPreset(CityPreset city) async {
-    final method = recommendedCalcMethod(city.lat, city.lng, tz: city.tz);
+    final method = recommendedCalcMethod(city.lat, city.lng, tz: city.timezone);
     await settings.setLocation(
       name: city.name,
       latitude: city.lat,
@@ -225,7 +225,7 @@ class PrayerService {
       final method = recommendedCalcMethod(
         pos.latitude,
         pos.longitude,
-        tz: (nearest != null && bestMeters <= 120000) ? nearest.tz : null,
+        tz: (nearest != null && bestMeters <= 120000) ? nearest.timezone : null,
       );
 
       await settings.setLocation(

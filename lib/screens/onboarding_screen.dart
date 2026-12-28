@@ -175,7 +175,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       final methodKey = PrayerService.recommendedCalcMethod(
                         city.lat,
                         city.lng,
-                        tz: city.tz,
+                        tz: city.timezone,
                       );
                       final methodName = kCalcMethods
                           .firstWhere(
