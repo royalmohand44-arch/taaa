@@ -124,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           'طاعة',
-                          style: AppTextStyles.screenTitle(c.text, size: 22),
+                          style: AppTextStyles.brandTitle(c.text, size: 23),
                         ),
                         GestureDetector(
                           onTap: () => Navigator.of(context).push(

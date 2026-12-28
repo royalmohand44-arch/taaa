@@ -821,11 +821,10 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                         children: [
                           Text(
                             item.content,
-                            style: TextStyle(
-                              color: c.text,
-                              fontSize: 16.5,
-                              height: 1.9,
-                              fontWeight: FontWeight.w500,
+                            style: AppTextStyles.editorialReading(
+                              c.text,
+                              size: 16,
+                              height: 1.92,
                             ),
                           ),
                           if (item.source.isNotEmpty) ...[

@@ -69,59 +69,113 @@ class TaaaBrand {
 
 /// Centralized font family registry for TAA'A.
 ///
-/// NOTE: `AzaharDisplay` currently points to **29LT Azahar Display AL TN Trial Black**
-/// (copyright 2024 29Letters Type Foundry S.L. — *Trial license only*).
-/// Swap the asset path in `pubspec.yaml` with the licensed production font
-/// file before commercial/public store release.
+/// Calligraphy / manuscript fonts (`UthmanicHafs`, `Elgharib*`) are strictly
+/// untouched and remain dedicated to the Quran Mushaf, Basmala, Surah headers,
+/// and 5-prayer calligraphy.
 abstract final class AppFonts {
+  /// Clean everyday UI text, subtitles, settings, chips & controls.
   static const String body = 'Tajawal';
-  static const String display = 'AzaharDisplay';
+
+  /// Geometric modern Arabic display font (Arabic glyphs + Arabic-Indic digits;
+  /// always paired with `Tajawal` fallback for Latin/Western digits).
+  static const String bunyaad = 'Bunyaad';
+
+  /// Heritage Saudi Arabic display font (LGPL, full Arabic + Latin + digits).
+  static const String tasees = 'Tasees';
+
+  /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
+  static const String thmanyah = 'ThmanyahSerif';
+
+  /// Preserved manuscript font for the Holy Quran.
   static const String quran = 'UthmanicHafs';
 }
 
-/// Centralized Display typography styles using `29LT Azahar Display Black`.
-///
-/// Kept intentionally at `FontWeight.normal` (the font file itself is already
-/// OS/2 weight 900 / Black) to prevent Android faux-bolding/smearing, with
-/// generous line-height (`1.26–1.34`) so Arabic diacritics & ascenders breathe.
+/// Centralized typography hierarchy mixing **Bunyaad**, **Tasees**,
+/// **Thmanyah Serif Text Bold**, and **Tajawal** purposefully across TAA'A.
 abstract final class AppTextStyles {
+  /// Splash app brand title (`طاعة`).
   static TextStyle splashBrand(Color color) => TextStyle(
-        fontFamily: AppFonts.display,
+        fontFamily: AppFonts.bunyaad,
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: 40,
-        fontWeight: FontWeight.normal,
-        height: 1.26,
+        fontWeight: FontWeight.w900,
+        height: 1.24,
         color: color,
       );
 
+  /// Heritage screen & AppBar titles (Prayer, Quran, Adhkar, Khatma, Names, etc.).
   static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
-        fontFamily: AppFonts.display,
+        fontFamily: AppFonts.tasees,
         fontSize: size,
-        fontWeight: FontWeight.normal,
-        height: 1.30,
+        fontWeight: FontWeight.w700,
+        height: 1.32,
         color: color,
       );
 
+  /// Modern geometric brand / home / feature titles (`طاعة`, `المزيد`).
+  static TextStyle brandTitle(Color color, {double size = 22}) => TextStyle(
+        fontFamily: AppFonts.bunyaad,
+        fontFamilyFallback: const [AppFonts.body],
+        fontSize: size,
+        fontWeight: FontWeight.w800,
+        height: 1.28,
+        color: color,
+      );
+
+  /// Section headings across screens.
   static TextStyle sectionHeading(Color color, {double size = 16.5}) =>
       TextStyle(
-        fontFamily: AppFonts.display,
+        fontFamily: AppFonts.tasees,
         fontSize: size,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w700,
         height: 1.34,
         color: color,
       );
 
+  /// Prominent card titles (e.g. primary Adhkar photo cards, hero action cards).
   static TextStyle cardTitle(
     Color color, {
     double size = 15.5,
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.display,
+        fontFamily: AppFonts.bunyaad,
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
-        fontWeight: FontWeight.normal,
-        height: 1.32,
+        fontWeight: FontWeight.w700,
+        height: 1.30,
         color: color,
         shadows: shadows,
+      );
+
+  /// Heritage highlight title (e.g. 99 Names of Allah, next prayer name).
+  static TextStyle heritageTitle(
+    Color color, {
+    double size = 18.5,
+    List<Shadow>? shadows,
+  }) =>
+      TextStyle(
+        fontFamily: AppFonts.tasees,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        height: 1.34,
+        color: color,
+        shadows: shadows,
+      );
+
+  /// Soulful editorial serif for long Hadith & Adhkar reading passages.
+  static TextStyle editorialReading(
+    Color color, {
+    double size = 16,
+    double height = 1.90,
+  }) =>
+      TextStyle(
+        fontFamily: AppFonts.thmanyah,
+        fontFamilyFallback: const [AppFonts.body],
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        height: height,
+        color: color,
       );
 }
 

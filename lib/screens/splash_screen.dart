@@ -60,10 +60,11 @@ class _SplashScreenState extends State<SplashScreen> {
                 Text(
                   'طاعة',
                   style: TextStyle(
-                    fontFamily: AppFonts.display,
+                    fontFamily: AppFonts.bunyaad,
+                    fontFamilyFallback: [AppFonts.body],
                     fontSize: 40,
-                    fontWeight: FontWeight.normal,
-                    height: 1.26,
+                    fontWeight: FontWeight.w900,
+                    height: 1.24,
                     color: Color(0xFFD8E2F0),
                   ),
                 ),
@@ -71,9 +72,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 Text(
                   'الصلاة • القرآن • الأذكار',
                   style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontFamily: AppFonts.tasees,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w400,
                     color: Color(0xFFD8E2F0),
                   ),
                 ),

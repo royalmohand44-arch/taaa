@@ -165,10 +165,10 @@ class _HadithScreenState extends State<HadithScreen> {
                               Text(
                                 _error!,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: c.text,
-                                  fontSize: 15,
-                                  height: 1.7,
+                                style: AppTextStyles.editorialReading(
+                                  c.text,
+                                  size: 15,
+                                  height: 1.80,
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -251,10 +251,10 @@ class _HadithScreenState extends State<HadithScreen> {
                                   const SizedBox(height: 8),
                                   Text(
                                     h.text,
-                                    style: TextStyle(
-                                      color: c.text,
-                                      fontSize: 15.5,
-                                      height: 1.85,
+                                    style: AppTextStyles.editorialReading(
+                                      c.text,
+                                      size: 15.5,
+                                      height: 1.88,
                                     ),
                                   ),
                                 ],
