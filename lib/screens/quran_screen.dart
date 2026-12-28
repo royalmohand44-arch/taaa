@@ -98,6 +98,8 @@ class _QuranScreenState extends State<QuranScreen> {
         final topPad = systemTopInset(context) + 12;
         final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
         final lastPage = services.settings.lastPage;
+        final stopKey = services.cache.getStopHighlightKey();
+        final stopVerse = services.repo.verseByKey(stopKey);
         final normQuery = _normalizeArabic(_query);
 
         final filteredSurahs = services.repo.surahs.where((s) {
@@ -219,6 +221,133 @@ class _QuranScreenState extends State<QuranScreen> {
                                 ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Dedicated "Go to Stop Mark / الفاصل" card
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        if (stopVerse == null) {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ReaderScreen(initialPage: lastPage),
+                                ),
+                              )
+                              .then((_) {
+                            if (mounted) setState(() {});
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'انقر على أي آية داخل المصحف واختر «فاصل» لحفظ مكان وقوفك',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.of(context)
+                            .push(
+                              MaterialPageRoute(
+                                builder: (_) => ReaderScreen(
+                                  initialPage: stopVerse.page,
+                                  initialHighlightKey: stopKey,
+                                ),
+                              ),
+                            )
+                            .then((_) {
+                          if (mounted) setState(() {});
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 11),
+                        decoration: BoxDecoration(
+                          color: c.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: stopVerse != null
+                                ? c.gold.withValues(alpha: 0.55)
+                                : c.line,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: stopVerse != null
+                                    ? c.gold.withValues(alpha: 0.16)
+                                    : c.soft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                stopVerse != null
+                                    ? Icons.push_pin_rounded
+                                    : Icons.push_pin_outlined,
+                                color: stopVerse != null ? c.gold : c.muted,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    stopVerse != null
+                                        ? 'الذهاب إلى الفاصل'
+                                        : 'لا يوجد فاصل حالياً',
+                                    style: TextStyle(
+                                      fontSize: 13.8,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.text,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    stopVerse != null
+                                        ? 'سورة ${stopVerse.surahName} • آية ${stopVerse.num} • صفحة ${stopVerse.page}'
+                                        : 'انقر على أي آية في المصحف ثم اختر «فاصل»',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.8,
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (stopVerse != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: c.gold.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'انتقال',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.gold,
+                                  ),
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 14,
+                                color: c.muted,
+                              ),
                           ],
                         ),
                       ),

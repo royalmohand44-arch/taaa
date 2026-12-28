@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
@@ -15,19 +16,108 @@ import 'main_shell.dart';
 /// 3. Automatic GPS location & regional prayer calculation setup with live
 ///    preview of today's 5 prayer times + manual city fallback.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  final bool returnToCaller;
+  const OnboardingScreen({super.key, this.returnToCaller = false});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with WidgetsBindingObserver {
+  static const MethodChannel _overlayChannel =
+      MethodChannel('app.mr1.taaa/overlay');
+
   final PageController _pageController = PageController();
   int _page = 0;
   bool _locating = false;
   bool _finishing = false;
+  bool _notifRequested = false;
+  bool _overlayGranted = false;
+  bool _batteryIgnoring = false;
+  bool _activatingAll = false;
   String? _statusMessage;
   bool _statusOk = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshPermissionStates();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshPermissionStates();
+    }
+  }
+
+  Future<void> _refreshPermissionStates() async {
+    if (!Platform.isAndroid) {
+      if (mounted) {
+        setState(() {
+          _overlayGranted = true;
+          _batteryIgnoring = true;
+        });
+      }
+      return;
+    }
+    try {
+      final ok = await _overlayChannel.invokeMethod<bool>('canDrawOverlays');
+      final bat = await _overlayChannel
+          .invokeMethod<bool>('isIgnoringBatteryOptimizations');
+      if (!mounted) return;
+      setState(() {
+        _overlayGranted = ok == true;
+        _batteryIgnoring = bat == true;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _requestNotifAndExactAlarms() async {
+    HapticFeedback.lightImpact();
+    final services = AppServices.of(context);
+    final ok = await services.notifications.requestPermissions();
+    if (!mounted) return;
+    setState(() => _notifRequested = ok);
+    await services.notifications.scheduleDailyPrayers(
+      settings: services.settings,
+      prayerService: services.prayer,
+    );
+  }
+
+  Future<void> _requestOverlay() async {
+    if (!Platform.isAndroid) return;
+    HapticFeedback.lightImpact();
+    try {
+      await _overlayChannel.invokeMethod('requestOverlayPermission');
+    } catch (_) {}
+  }
+
+  Future<void> _requestBatteryExemption() async {
+    if (!Platform.isAndroid) return;
+    HapticFeedback.lightImpact();
+    try {
+      await _overlayChannel.invokeMethod('openBatteryOptimizationSettings');
+    } catch (_) {}
+  }
+
+  Future<void> _activateAllPermissions() async {
+    if (_activatingAll) return;
+    setState(() => _activatingAll = true);
+    try {
+      await _requestNotifAndExactAlarms();
+      await _refreshPermissionStates();
+      if (Platform.isAndroid && !_overlayGranted) {
+        await _requestOverlay();
+      } else if (Platform.isAndroid && !_batteryIgnoring) {
+        await _requestBatteryExemption();
+      }
+    } finally {
+      if (mounted) setState(() => _activatingAll = false);
+    }
+  }
 
   static const List<String> _quickCities = [
     'القاهرة',
@@ -50,6 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }
@@ -220,7 +311,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _nextPage() {
     HapticFeedback.selectionClick();
-    if (_page < 2) {
+    if (_page < 3) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
@@ -249,6 +340,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await services.settings.setOnboardingDone(true);
 
     if (!mounted) return;
+    if (widget.returnToCaller) {
+      Navigator.of(context).pop();
+      return;
+    }
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 260),
@@ -300,17 +395,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     const Spacer(),
-                    if (_page < 2)
+                    if (_page < 3)
                       TextButton(
                         onPressed: () {
                           _pageController.animateToPage(
-                            2,
+                            3,
                             duration: const Duration(milliseconds: 280),
                             curve: Curves.easeOutCubic,
                           );
                         },
                         child: Text(
-                          'ضبط الموقع مباشرة',
+                          'ضبط الأذونات مباشرة',
                           style: TextStyle(
                             fontFamily: AppFonts.body,
                             fontSize: 12.5,
@@ -323,15 +418,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
 
-              // Swipeable 3-step pages
+              // Swipeable 4-step pages
               Expanded(
                 child: PageView(
                   controller: _pageController,
-                  onPageChanged: (idx) => setState(() => _page = idx),
+                  onPageChanged: (idx) {
+                    setState(() => _page = idx);
+                    if (idx == 3) _refreshPermissionStates();
+                  },
                   children: [
                     _buildWelcomeStep(c),
                     _buildAdhanStep(c),
                     _buildLocationSetupStep(c),
+                    _buildPermissionsSetupStep(c),
                   ],
                 ),
               ),
@@ -343,7 +442,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(3, (i) {
+                      children: List.generate(4, (i) {
                         final active = i == _page;
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
@@ -381,7 +480,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             borderRadius: BorderRadius.circular(999),
                             onTap: _finishing
                                 ? null
-                                : (_page < 2 ? _nextPage : _finishOnboarding),
+                                : (_page < 3 ? _nextPage : _finishOnboarding),
                             child: Center(
                               child: _finishing
                                   ? const SizedBox(
@@ -396,7 +495,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          _page < 2
+                                          _page < 3
                                               ? 'التالي'
                                               : 'ابدأ استخدام طاعة',
                                           style: const TextStyle(
@@ -409,7 +508,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         Icon(
-                                          _page < 2
+                                          _page < 3
                                               ? Icons.arrow_back_rounded
                                               : Icons.check_circle_rounded,
                                           size: 20,
@@ -826,6 +925,239 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPermissionsSetupStep(AppColors c) {
+    final services = AppServices.of(context);
+    final hasLocation = services.settings.cityName.trim().isNotEmpty;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(22, 14, 22, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: TaaaBrand.royalBurgundy.withValues(alpha: 0.45),
+                border: Border.all(
+                  color: c.gold.withValues(alpha: 0.65),
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(
+                Icons.verified_user_rounded,
+                size: 38,
+                color: c.gold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'ضبط الأذونات لأقصى أداء',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.brandTitle(c.text, size: 22),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'فعّل هذه الأذونات مرة واحدة لضمان عمل الأذان بملء الشاشة والتنبيهات الدقيقة في وقتها دائماً.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: 13.2,
+              height: 1.5,
+              color: c.muted,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Quick button to walk through permissions
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              backgroundColor: TaaaBrand.royalBurgundy,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: _activatingAll ? null : _activateAllPermissions,
+            icon: _activatingAll
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.bolt_rounded, size: 20),
+            label: const Text(
+              'تفعيل جميع الأذونات تلقائياً',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          _permCard(
+            c: c,
+            icon: Icons.notifications_active_rounded,
+            title: 'الإشعارات والمنبّهات الدقيقة',
+            subtitle: 'لتشغيل الأذان وأذكار الصباح والمساء في موعدها بالثانية',
+            granted: _notifRequested,
+            actionLabel: _notifRequested ? 'مفعّل' : 'تفعيل',
+            onTap: _requestNotifAndExactAlarms,
+          ),
+          const SizedBox(height: 10),
+
+          _permCard(
+            c: c,
+            icon: Icons.layers_rounded,
+            title: 'العرض فوق التطبيقات الأخرى',
+            subtitle:
+                'لإظهار شاشة الأذان الكاملة فوق التطبيقات أو عند قفل الشاشة',
+            granted: _overlayGranted,
+            actionLabel: _overlayGranted ? 'مفعّل' : 'تفعيل الآن',
+            onTap: _requestOverlay,
+          ),
+          const SizedBox(height: 10),
+
+          _permCard(
+            c: c,
+            icon: Icons.battery_charging_full_rounded,
+            title: 'استثناء من تحسين البطارية',
+            subtitle:
+                'يمنع النظام من إيقاف الأذان في الخلفية (مهم جداً لهواتف شاومي وسامسونج)',
+            granted: _batteryIgnoring,
+            actionLabel: _batteryIgnoring ? 'مفعّل' : 'فتح الإعداد',
+            onTap: _requestBatteryExemption,
+          ),
+          const SizedBox(height: 10),
+
+          _permCard(
+            c: c,
+            icon: Icons.location_on_rounded,
+            title: 'الموقع ومواقيت الصلاة',
+            subtitle: hasLocation
+                ? 'الموقع الحالي: ${services.settings.cityName}'
+                : 'لتحديد المواقيت الدقيقة والقبلة حسب مدينتك',
+            granted: hasLocation,
+            actionLabel: _locating ? 'جارٍ...' : 'تحديث',
+            onTap: _locating ? () {} : _detectLocationAndSchedule,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'يمكنك تعديل أي إذن في أي وقت من صفحة الصلاة أو الإعدادات. ستبدأ جولة تعريفية سريعة بالإشارة على الأيقونات عند دخولك للتطبيق.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontSize: 11.8,
+              height: 1.45,
+              color: c.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _permCard({
+    required AppColors c,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool granted,
+    required String actionLabel,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: granted ? c.gold.withValues(alpha: 0.65) : c.line,
+          width: granted ? 1.2 : 1.0,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: granted
+                  ? c.gold.withValues(alpha: 0.18)
+                  : TaaaBrand.royalBurgundy.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              granted ? Icons.check_circle_rounded : icon,
+              color: c.gold,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.8,
+                    fontWeight: FontWeight.w800,
+                    color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: c.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          granted
+              ? Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: c.gold.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    actionLabel,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: c.gold,
+                    ),
+                  ),
+                )
+              : FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    minimumSize: const Size(0, 34),
+                  ),
+                  onPressed: onTap,
+                  child: Text(
+                    actionLabel,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+        ],
+      ),
     );
   }
 

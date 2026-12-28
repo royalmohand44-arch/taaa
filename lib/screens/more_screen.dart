@@ -11,7 +11,6 @@ import 'hijri_screen.dart';
 import 'khatma_screen.dart';
 import 'names_screen.dart';
 import 'qibla_screen.dart';
-import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
@@ -117,12 +116,6 @@ class MoreScreen extends StatelessWidget {
         'سجل الطاعة الأسبوعي',
         'سلسلة الأيام المتصلة وإحصاءاتك اليومية محلياً',
         const StatsScreen(),
-      ),
-      (
-        Icons.bookmark_rounded,
-        'المحفوظات',
-        'الآيات والملاحظات المحفوظة للرجوع السريع',
-        const SavedScreen(),
       ),
       (
         Icons.settings_rounded,

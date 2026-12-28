@@ -45,12 +45,14 @@ class FloatingPillNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<NavItemData> items;
+  final List<GlobalKey>? itemKeys;
 
   const FloatingPillNav({
     super.key,
     required this.currentIndex,
     required this.onTap,
     required this.items,
+    this.itemKeys,
   });
 
   @override
@@ -91,6 +93,9 @@ class FloatingPillNav extends StatelessWidget {
 
             return Expanded(
               child: GestureDetector(
+                key: (itemKeys != null && i < itemKeys!.length)
+                    ? itemKeys![i]
+                    : null,
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   if (!active) {

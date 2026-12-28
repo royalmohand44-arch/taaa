@@ -84,14 +84,18 @@ class AudioService extends ChangeNotifier {
   }
 
   void setSleepTimer(int minutes) {
+    setSleepTimerDuration(Duration(minutes: minutes));
+  }
+
+  void setSleepTimerDuration(Duration duration) {
     cancelSleepTimer();
-    if (minutes <= 0) return;
-    sleepEndsAt = DateTime.now().add(Duration(minutes: minutes));
-    _sleepTimer = Timer(Duration(minutes: minutes), () async {
+    if (duration <= Duration.zero) return;
+    sleepEndsAt = DateTime.now().add(duration);
+    _sleepTimer = Timer(duration, () async {
       await stop();
       cancelSleepTimer();
     });
-    _sleepTicker = Timer.periodic(const Duration(seconds: 15), (_) {
+    _sleepTicker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (sleepEndsAt == null) return;
       notifyListeners();
     });

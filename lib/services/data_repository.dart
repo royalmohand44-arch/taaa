@@ -85,4 +85,17 @@ class DataRepository {
     final daySeed = now.year * 372 + now.month * 31 + now.day;
     return allVerses[daySeed % allVerses.length];
   }
+
+  Verse? verseByKey(String? key) {
+    if (key == null || key.trim().isEmpty) return null;
+    final parts = key.trim().split(':');
+    if (parts.length != 2) return null;
+    final sId = int.tryParse(parts[0]);
+    final vNum = int.tryParse(parts[1]);
+    if (sId == null || vNum == null) return null;
+    for (final v in allVerses) {
+      if (v.surahId == sId && v.num == vNum) return v;
+    }
+    return null;
+  }
 }

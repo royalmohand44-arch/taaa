@@ -695,10 +695,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final size = MediaQuery.sizeOf(context);
     final key = '${verse.surahId}:${verse.num}';
     final isPlaying = services.audio.playingAyahKey == key;
-    final bookmarked = services.cache.isBookmarked(key);
     final isMarkedStop = services.cache.getStopHighlightKey() == key;
 
-    const barWidth = 318.0;
+    const barWidth = 286.0;
     const barHeight = 62.0;
     const pointerSize = 7.0;
     const gap = 14.0;
@@ -832,38 +831,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           onTap: () => _showTafseerSheet(verse),
                         ),
                         actionBtn(
-                          icon: bookmarked
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          label: bookmarked ? 'محفوظة' : 'حفظ',
-                          iconColor: bookmarked
-                              ? const Color(0xFFFFFFFF)
-                              : const Color(0xFFE0E0E0),
-                          onTap: () async {
-                            await services.cache.toggleBookmark(
-                              key: key,
-                              label:
-                                  'سورة ${verse.surahName} — آية ${verse.num}',
-                              text: verse.text,
-                              page: verse.page,
-                            );
-                            if (mounted) {
-                              setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(bookmarked
-                                      ? 'تمت إزالة العلامة'
-                                      : 'تم حفظ الآية في المحفوظات'),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                        actionBtn(
                           icon: isMarkedStop
-                              ? Icons.highlight_rounded
+                              ? Icons.push_pin_rounded
                               : Icons.push_pin_outlined,
-                          label: isMarkedStop ? 'معلّمة' : 'علامة',
+                          label: isMarkedStop ? 'الفاصل' : 'فاصل',
                           iconColor: isMarkedStop
                               ? const Color(0xFFFFFFFF)
                               : const Color(0xFFE0E0E0),
@@ -878,8 +849,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(marked
-                                      ? 'تم تمييز الآية كعلامة وقوف'
-                                      : 'تمت إزالة علامة الوقوف'),
+                                      ? 'تم وضع الفاصل عند سورة ${verse.surahName} آية ${verse.num}'
+                                      : 'تمت إزالة الفاصل'),
                                 ),
                               );
                             }
@@ -1662,6 +1633,38 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               fontFeatures: const [FontFeature.tabularFigures()],
                             ),
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'الذهاب إلى الفاصل',
+                        onPressed: () {
+                          final stopKey = services.cache.getStopHighlightKey();
+                          final stopVerse = services.repo.verseByKey(stopKey);
+                          if (stopVerse == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'لم تضع فاصلاً بعد — انقر على أي آية واختر «فاصل»',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          _jumpToPage(stopVerse.page);
+                          setState(() => _searchHighlightKey = stopKey);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'تم الانتقال إلى الفاصل: سورة ${stopVerse.surahName} — آية ${stopVerse.num}',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.push_pin_rounded,
+                          color: services.cache.getStopHighlightKey() != null
+                              ? colors.gold
+                              : colors.muted,
                         ),
                       ),
                       IconButton(

@@ -10,6 +10,8 @@ import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
+import 'main_shell.dart';
+import 'onboarding_screen.dart';
 import 'voice_dhikr_screen.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -23,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('إعادة ضبط التفضيلات؟'),
         content: const Text(
-          'سيتم إعادة ضبط المظهر وحجم الخط وخيارات القراءة والسبحة فقط.\nلن تُحذف الآيات المحفوظة أو سجل الصلاة أو تقدم الختمة.',
+          'سيتم إعادة ضبط المظهر وحجم الخط وخيارات القراءة والسبحة فقط.\nلن يُحذف الفاصل أو سجل الصلاة أو تقدم الختمة.',
         ),
         actions: [
           TextButton(
@@ -553,6 +555,72 @@ class SettingsScreen extends StatelessWidget {
                     ],
                   );
                 },
+              ),
+              const SizedBox(height: 12),
+
+              // Quick actions: replay interactive spotlight tour & permissions setup
+              _sectionCard(
+                c: c,
+                icon: Icons.explore_rounded,
+                title: 'المساعدة والأذونات',
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: c.soft,
+                      foregroundColor: c.gold,
+                      child: const Icon(Icons.touch_app_rounded, size: 20),
+                    ),
+                    title: const Text(
+                      'إعادة الجولة التعريفية داخل التطبيق',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      'عرض الإشارة على كل أيقونة وتبويب خطوة بخطوة',
+                      style: TextStyle(fontSize: 12, color: c.muted),
+                    ),
+                    trailing: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 15,
+                      color: c.muted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                      MainShell.replayTourTrigger.value++;
+                    },
+                  ),
+                  Divider(color: c.line, height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: c.soft,
+                      foregroundColor: c.main,
+                      child:
+                          const Icon(Icons.verified_user_rounded, size: 20),
+                    ),
+                    title: const Text(
+                      'معالج ضبط الأذونات والموقع',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      'الإشعارات، العرض فوق التطبيقات، البطارية، والموقع',
+                      style: TextStyle(fontSize: 12, color: c.muted),
+                    ),
+                    trailing: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 15,
+                      color: c.muted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const OnboardingScreen(returnToCaller: true),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
 

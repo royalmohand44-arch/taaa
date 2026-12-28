@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +7,7 @@ import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
 import '../widgets/ambient_soft_backdrop.dart';
+import '../widgets/app_spotlight_tour.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
 import 'adhkar_screen.dart';
@@ -19,13 +19,40 @@ import 'quran_screen.dart';
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  /// Increment this from anywhere (e.g. Settings) to replay the in-app spotlight tour.
+  static final ValueNotifier<int> replayTourTrigger = ValueNotifier<int>(0);
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
+  static const String _tourDoneKey = 'taaa_spotlight_tour_done_v1';
+
   int _index = 0;
   bool _checkedPendingAdhan = false;
+  bool _showTour = false;
+  final List<GlobalKey> _navKeys = List.generate(5, (_) => GlobalKey());
+
+  @override
+  void initState() {
+    super.initState();
+    MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
+  }
+
+  @override
+  void dispose() {
+    MainShell.replayTourTrigger.removeListener(_onReplayTourRequested);
+    super.dispose();
+  }
+
+  void _onReplayTourRequested() {
+    if (!mounted) return;
+    setState(() {
+      _index = 0;
+      _showTour = true;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -33,37 +60,81 @@ class _MainShellState extends State<MainShell> {
     if (!_checkedPendingAdhan) {
       _checkedPendingAdhan = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await _requestInitialPermissionsOnce();
         await _openPendingAdhan();
+        await _maybeShowSpotlightTour();
       });
     }
   }
 
-  /// Automatically requests notifications, exact alarms, and Android overlay
-  /// permission once on first launch so the user never has to hunt inside Settings.
-  Future<void> _requestInitialPermissionsOnce() async {
-    const flagKey = 'taaa_requested_initial_perms_v1';
+  Future<void> _maybeShowSpotlightTour() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(flagKey) == true) return;
-      await prefs.setBool(flagKey, true);
+      if (prefs.getBool(_tourDoneKey) == true) return;
       if (!mounted) return;
-      final services = AppServices.of(context);
-      await services.notifications.requestPermissions();
-      if (Platform.isAndroid) {
-        const ch = MethodChannel('app.mr1.taaa/overlay');
-        final granted =
-            await ch.invokeMethod<bool>('canDrawOverlays') ?? false;
-        if (!granted) {
-          await ch.invokeMethod('requestOverlayPermission');
-        }
-      }
-      await services.notifications.scheduleDailyPrayers(
-        settings: services.settings,
-        prayerService: services.prayer,
-      );
+      // Delay briefly so bottom nav layout rects are fully laid out
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      setState(() {
+        _index = 0;
+        _showTour = true;
+      });
     } catch (_) {}
   }
+
+  Future<void> _completeTour() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_tourDoneKey, true);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _showTour = false;
+      _index = 0;
+    });
+  }
+
+  List<SpotlightStep> _buildTourSteps() => [
+        SpotlightStep(
+          targetKey: _navKeys[0],
+          icon: Icons.home_rounded,
+          title: 'الصفحة الرئيسية',
+          description:
+              'من هنا ترى الصلاة القادمة والعداد الحي، وآية اليوم، وأسرع اختصاراتك اليومية.',
+          onBeforeShow: () => _setTab(0),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[1],
+          icon: Icons.access_time_filled_rounded,
+          title: 'الصلاة والأذان والأذونات',
+          description:
+              'مواقيت الصلاة الدقيقة، اختيار المؤذن لكل صلاة، وضبط إذن الظهور فوق التطبيقات وتحسين البطارية.',
+          onBeforeShow: () => _setTab(1),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[2],
+          icon: Icons.menu_book_rounded,
+          title: 'المصحف والفاصل',
+          description:
+              'مصحف طاعة بتقليب سريع وسلس. انقر على أي آية لوضع «فاصل» ثم ارجع إليه فوراً من بطاقة «الذهاب إلى الفاصل» أو أيقونة الدبوس أعلى القارئ.',
+          onBeforeShow: () => _setTab(2),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[3],
+          icon: Icons.spa_rounded,
+          title: 'الأذكار وحصن المسلم',
+          description:
+              'أذكار الصباح والمساء وبعد الصلاة والأدعية اليومية مع عداد تكرار مريح لكل ذكر.',
+          onBeforeShow: () => _setTab(3),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[4],
+          icon: Icons.grid_view_rounded,
+          title: 'المزيد والإعدادات',
+          description:
+              'التلاوات مع مؤقت التلاوة المخصّص، الحديث، السبحة، الختمة، القبلة، والإعدادات وإعادة هذه الجولة في أي وقت.',
+          onBeforeShow: () => _setTab(4),
+        ),
+      ];
 
   Future<void> _openPendingAdhan() async {
     try {
@@ -256,10 +327,20 @@ class _MainShellState extends State<MainShell> {
                     currentIndex: _index,
                     onTap: _setTab,
                     items: _navItems,
+                    itemKeys: _navKeys,
                   ),
                 ],
               ),
             ),
+
+            // Interactive in-app spotlight coach-mark tour
+            if (_showTour)
+              Positioned.fill(
+                child: AppSpotlightTour(
+                  steps: _buildTourSteps(),
+                  onComplete: _completeTour,
+                ),
+              ),
           ],
         ),
       ),
