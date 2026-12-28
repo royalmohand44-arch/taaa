@@ -4,6 +4,12 @@ name: Build iOS IPA (Unsigned - macOS)
 # or re-signing with an Apple Developer certificate / TestFlight.
 # Preserves custom ios/Runner/Info.plist, AppDelegate.swift, and azan.caf.
 on:
+  push:
+    branches:
+      - arena/29933f91-repo
+    paths:
+      - .github/workflows/ios-ipa-release.yml
+      - ios/**
   workflow_dispatch:
     inputs:
       ios_min_version:
