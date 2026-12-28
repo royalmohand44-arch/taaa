@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -25,27 +26,6 @@ const List<(String slug, String name)> _kEveryAyahReciters = [
   ('MaherAlMuaiqly128kbps', 'ماهر المعيقلي'),
 ];
 
-class _FeatherMushafPhysics extends PageScrollPhysics {
-  const _FeatherMushafPhysics({super.parent});
-
-  @override
-  _FeatherMushafPhysics applyTo(ScrollPhysics? ancestor) =>
-      _FeatherMushafPhysics(parent: buildParent(ancestor));
-
-  @override
-  SpringDescription get spring => const SpringDescription(
-        mass: 0.68,
-        stiffness: 340.0,
-        damping: 30.0,
-      );
-
-  @override
-  double get minFlingVelocity => 150.0;
-
-  @override
-  double? get dragStartDistanceMotionThreshold => 2.5;
-}
-
 class ReaderScreen extends StatefulWidget {
   final int initialPage;
   final String? initialHighlightKey;
@@ -63,8 +43,14 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   late final PageController _controller;
   late int _currentPage;
+  late final ValueNotifier<int> _currentPageNotifier;
 
   final Map<int, Future<Qcf4MushafPage>> _pageFutures = {};
+  Timer? _savePageTimer;
+  int? _pendingSavePage;
+  int _pendingPagesRead = 0;
+  bool _wakelockInitialized = false;
+  AppServices? _services;
 
   Verse? _selectedVerse;
   Offset? _selectedAnchor;
@@ -78,6 +64,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void initState() {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, 604);
+    _currentPageNotifier = ValueNotifier<int>(_currentPage);
     _searchHighlightKey = widget.initialHighlightKey;
     _controller = PageController(initialPage: _currentPage - 1);
   }
@@ -85,7 +72,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final settings = AppServices.of(context).settings;
+    final services = AppServices.of(context);
+    _services = services;
+    final settings = services.settings;
     if (_toneOverride == null) {
       _toneOverride = switch (settings.readerToneDefault) {
         'parchment' => _ReaderTone.parchment,
@@ -94,15 +83,49 @@ class _ReaderScreenState extends State<ReaderScreen> {
         _ => null,
       };
     }
-    if (settings.keepScreenOn) {
-      WakelockPlus.enable();
-    } else {
-      WakelockPlus.disable();
+    if (!_wakelockInitialized) {
+      _wakelockInitialized = true;
+      if (settings.keepScreenOn) {
+        WakelockPlus.enable();
+      } else {
+        WakelockPlus.disable();
+      }
+    }
+  }
+
+  void _scheduleSaveProgress(int pageNumber, AppServices services) {
+    _pendingSavePage = pageNumber;
+    _pendingPagesRead++;
+    _savePageTimer?.cancel();
+    _savePageTimer = Timer(const Duration(milliseconds: 700), () {
+      _flushPendingProgress(services);
+    });
+  }
+
+  void _flushPendingProgress(AppServices services) {
+    _savePageTimer?.cancel();
+    _savePageTimer = null;
+    final page = _pendingSavePage;
+    final count = _pendingPagesRead;
+    _pendingSavePage = null;
+    _pendingPagesRead = 0;
+    if (page != null) {
+      services.settings.setLastPage(page);
+    }
+    if (count > 0) {
+      services.settings.recordPageRead();
     }
   }
 
   @override
   void dispose() {
+    final services = _services;
+    if (services != null) {
+      _flushPendingProgress(services);
+    } else {
+      _savePageTimer?.cancel();
+    }
+    _currentPageNotifier.dispose();
     WakelockPlus.disable();
     _controller.dispose();
     super.dispose();
@@ -240,9 +263,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
               duration: const Duration(milliseconds: 210),
               curve: Curves.easeOutQuart,
             );
-            setState(() => _currentPage = next.page);
-            services.settings.setLastPage(next.page);
-            services.settings.recordPageRead();
+            _currentPage = next.page;
+            _currentPageNotifier.value = next.page;
+            _scheduleSaveProgress(next.page, services);
           }
           _playFromVerse(services, next);
         }
@@ -404,12 +427,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _jumpToPage(int page) {
     final target = page.clamp(1, 604);
     _controller.jumpToPage(target - 1);
-    setState(() {
-      _currentPage = target;
-      _selectedVerse = null;
-      _selectedAnchor = null;
-    });
-    AppServices.of(context).settings.setLastPage(target);
+    _currentPage = target;
+    _currentPageNotifier.value = target;
+    if (_selectedVerse != null || _selectedAnchor != null) {
+      setState(() {
+        _selectedVerse = null;
+        _selectedAnchor = null;
+      });
+    }
+    _scheduleSaveProgress(target, AppServices.of(context));
   }
 
   void _onAyahTap(Verse verse, Offset globalPosition) {
@@ -1046,6 +1072,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _buildPageBody({
     required Qcf4MushafPage page,
     required double height,
+    required double maxWidth,
     required Color ink,
     required Color ornament,
     required Color paper,
@@ -1111,23 +1138,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
       children.add(
         Expanded(
           flex: 100,
-          child: LayoutBuilder(
-            builder: (context, constraints) => Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: _buildGlyphLine(
-                  line: line,
-                  fontFamily: page.fontFamily,
-                  availableWidth: max(1, constraints.maxWidth),
-                  baseFontSize: baseFontSize,
-                  ink: ink,
-                  centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
-                  playingAyahKey: playingAyahKey,
-                  stopHighlightKey: stopHighlightKey,
-                  accentMain: accentMain,
-                  accentGold: accentGold,
-                  isNight: isNight,
-                ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: _buildGlyphLine(
+                line: line,
+                fontFamily: page.fontFamily,
+                availableWidth: max(1, maxWidth - 2),
+                baseFontSize: baseFontSize,
+                ink: ink,
+                centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
+                playingAyahKey: playingAyahKey,
+                stopHighlightKey: stopHighlightKey,
+                accentMain: accentMain,
+                accentGold: accentGold,
+                isNight: isNight,
               ),
             ),
           ),
@@ -1408,6 +1433,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     builder: (context, constraints) => _buildPageBody(
                       page: page,
                       height: constraints.maxHeight,
+                      maxWidth: constraints.maxWidth,
                       ink: ink,
                       ornament: ornament,
                       paper: _backgroundForTone(tone),
@@ -1469,21 +1495,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
                 child: PageView.builder(
                   controller: _controller,
-                  allowImplicitScrolling: true,
-                  physics: const _FeatherMushafPhysics(
-                    parent: ClampingScrollPhysics(),
-                  ),
+                  allowImplicitScrolling: false,
+                  physics: const PageScrollPhysics(),
                   itemCount: 604,
                   onPageChanged: (index) {
                     final pageNumber = index + 1;
-                    setState(() {
-                      _currentPage = pageNumber;
-                      _selectedVerse = null;
-                      _selectedAnchor = null;
-                      _searchHighlightKey = null;
-                    });
-                    services.settings.setLastPage(pageNumber);
-                    services.settings.recordPageRead();
+                    _currentPage = pageNumber;
+                    _currentPageNotifier.value = pageNumber;
+                    if (_selectedVerse != null ||
+                        _selectedAnchor != null ||
+                        _searchHighlightKey != null) {
+                      setState(() {
+                        _selectedVerse = null;
+                        _selectedAnchor = null;
+                        _searchHighlightKey = null;
+                      });
+                    }
+                    _scheduleSaveProgress(pageNumber, services);
                   },
                   itemBuilder: (context, index) => RepaintBoundary(
                     child: _buildPage(
@@ -1623,13 +1651,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         icon: Icon(Icons.arrow_forward_rounded, color: colors.text),
                       ),
                       Expanded(
-                        child: Text(
-                          'صفحة $_currentPage / 604',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                            color: colors.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _currentPageNotifier,
+                          builder: (_, pageNum, __) => Text(
+                            'صفحة $pageNum / 604',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: colors.text,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
                           ),
                         ),
                       ),
@@ -1641,17 +1672,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           color: colors.main,
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'تحديد صفحة للختمة',
-                        onPressed: () async {
-                          await services.settings.toggleKhatmaPage(_currentPage);
-                          if (mounted) setState(() {});
-                        },
-                        icon: Icon(
-                          services.settings.khatmaPages.contains(_currentPage)
-                              ? Icons.verified_rounded
-                              : Icons.bookmark_border_rounded,
-                          color: colors.gold,
+                      ValueListenableBuilder<int>(
+                        valueListenable: _currentPageNotifier,
+                        builder: (_, pageNum, __) => IconButton(
+                          tooltip: 'تحديد صفحة للختمة',
+                          onPressed: () async {
+                            await services.settings.toggleKhatmaPage(pageNum);
+                            if (mounted) setState(() {});
+                          },
+                          icon: Icon(
+                            services.settings.khatmaPages.contains(pageNum)
+                                ? Icons.verified_rounded
+                                : Icons.bookmark_border_rounded,
+                            color: colors.gold,
+                          ),
                         ),
                       ),
                     ],
@@ -1680,12 +1714,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       // Clean Arabic-only page indicator in ornate frame (slider removed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: _buildArabicPageBadge(
-                          _currentPage,
-                          _inkForTone(tone),
-                          _ornamentForTone(tone),
-                          colors.main,
-                          tone == _ReaderTone.night,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _currentPageNotifier,
+                          builder: (_, pageNum, __) => _buildArabicPageBadge(
+                            pageNum,
+                            _inkForTone(tone),
+                            _ornamentForTone(tone),
+                            colors.main,
+                            tone == _ReaderTone.night,
+                          ),
                         ),
                       ),
                       Row(
