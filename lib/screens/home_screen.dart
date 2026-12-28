@@ -202,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Image.asset(
                             TaaaPhotos.cairoMosque,
                             fit: BoxFit.cover,
-                            alignment: const Alignment(0.0, 0.22),
+                            alignment: Alignment.center,
                             errorBuilder: (_, __, ___) =>
                                 const TaaaPhotoFallback(
                               icon: Icons.mosque_rounded,
@@ -217,11 +217,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 end: Alignment.bottomCenter,
                                 stops: const [0.0, 0.34, 0.62, 1.0],
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.24),
+                                  Colors.black.withValues(alpha: 0.28),
                                   Colors.transparent,
                                   Colors.transparent,
-                                  const Color(0xFF2E0D16)
-                                      .withValues(alpha: 0.88),
+                                  const Color(0xFF1F080E)
+                                      .withValues(alpha: 0.90),
                                 ],
                               ),
                             ),
@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 11, vertical: 5.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xA62E0D16),
+                                    color: const Color(0xB31F080E),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
                                       color: Colors.white

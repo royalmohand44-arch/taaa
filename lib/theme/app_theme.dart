@@ -19,54 +19,54 @@ enum AppPalette { emerald, royal, amber, plum }
 class TaaaBrand {
   const TaaaBrand._();
 
-  // Official 4 core brand colors
-  static const Color dustyRose = Color(0xFFEADCD9);
-  static const Color royalBurgundy = Color(0xFF6E1B2E);
-  static const Color darkWine = Color(0xFF2E0D16);
-  static const Color roseGold = Color(0xFFC08552);
+  // Official 4 core brand colors (deepened subtly for richer calm contrast)
+  static const Color dustyRose = Color(0xFFE0CFCB);
+  static const Color royalBurgundy = Color(0xFF541322);
+  static const Color darkWine = Color(0xFF1F080E);
+  static const Color roseGold = Color(0xFFB07645);
 
   // Tonal highlights & surface blends strictly derived from the 4 core colors
   /// Dark mode mid-stop between Dark Wine and Royal Burgundy.
-  static const Color burgundyMid = Color(0xFF4B1422);
+  static const Color burgundyMid = Color(0xFF340D18);
 
   /// Dark mode card surface (Dark Wine blended ~24% toward Royal Burgundy).
-  static const Color darkCard = Color(0xFF3D121E);
+  static const Color darkCard = Color(0xFF2A0B14);
 
   /// Dark mode elevated surface / active sheet (Dark Wine blended ~56% toward Royal Burgundy).
-  static const Color darkCardElevated = Color(0xFF521625);
+  static const Color darkCardElevated = Color(0xFF3B101C);
 
   /// Dark mode deepest edge for calm atmospheric contrast & shadows.
-  static const Color darkAbyss = Color(0xFF1F080E);
+  static const Color darkAbyss = Color(0xFF140509);
 
-  /// Dark mode secondary muted ink (Dusty Rose softened toward Rose Gold/Wine, >7.9:1 on card).
-  static const Color darkMuted = Color(0xFFCDB7B1);
+  /// Dark mode secondary muted ink (Dusty Rose softened toward Rose Gold/Wine, >8:1 on card).
+  static const Color darkMuted = Color(0xFFC2ACA6);
 
   /// Dark mode hairline border (Rose Gold @ 24% alpha).
-  static const Color darkLine = Color(0x3DC08552);
+  static const Color darkLine = Color(0x3DB07645);
 
-  /// Light mode top gradient highlight (lifted Dusty Rose).
-  static const Color lightBgTop = Color(0xFFF5ECEA);
+  /// Light mode top gradient highlight (slightly deepened Dusty Rose).
+  static const Color lightBgTop = Color(0xFFEBDAD6);
 
-  /// Light mode bottom gradient edge (warm Dusty Rose shaded toward Wine/Gold).
-  static const Color lightBgBottom = Color(0xFFDEC8C3);
+  /// Light mode bottom gradient edge (warm deepened Dusty Rose).
+  static const Color lightBgBottom = Color(0xFFCFB3AD);
 
-  /// Light mode card surface (delicate lifted Dusty Rose ivory).
-  static const Color lightCard = Color(0xFFF8F1EF);
+  /// Light mode card surface (gentle lifted Dusty Rose ivory).
+  static const Color lightCard = Color(0xFFEFE3E0);
 
   /// Light mode secondary surface (soft Dusty Rose step).
-  static const Color lightSoft = Color(0xFFE1D0CC);
+  static const Color lightSoft = Color(0xFFD2B9B3);
 
-  /// Light mode secondary ink (Dark Wine softened toward Dusty Rose, >6.2:1 on Dusty Rose).
-  static const Color lightMuted = Color(0xFF653E48);
+  /// Light mode secondary ink (Dark Wine softened toward Dusty Rose, >6.5:1 on Dusty Rose).
+  static const Color lightMuted = Color(0xFF543039);
 
   /// Light mode hairline border (muted rose-gold tint).
-  static const Color lightLine = Color(0xFFD4BEB8);
+  static const Color lightLine = Color(0xFFC5ACA5);
 
   /// Deepened Rose Gold for sharp legibility on light Dusty Rose surfaces.
-  static const Color roseGoldDeep = Color(0xFF966135);
+  static const Color roseGoldDeep = Color(0xFF80502A);
 
   /// Soft illuminated Rose Gold highlight for subtle button gradients on dark.
-  static const Color roseGoldLight = Color(0xFFD9A273);
+  static const Color roseGoldLight = Color(0xFFC99062);
 
   // Semantic error colors (used exclusively for destructive states/errors)
   static const Color errorLight = Color(0xFF9A1F2F);
@@ -331,7 +331,7 @@ class AppGradients {
                 TaaaBrand.darkCard,
               ]
             : const [
-                Color(0xFFFCF7F5),
+                Color(0xFFF5ECEA),
                 TaaaBrand.lightCard,
               ],
       );
@@ -363,7 +363,7 @@ class AppGradients {
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
         colors: [
-          Color(0xFF88243B),
+          Color(0xFF6B1A2D),
           TaaaBrand.royalBurgundy,
         ],
       );
