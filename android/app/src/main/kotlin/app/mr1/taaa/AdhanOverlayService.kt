@@ -28,12 +28,15 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.text.SimpleDateFormat
@@ -151,6 +154,9 @@ class AdhanOverlayService : Service() {
             val night = isNightPrayer(prayerName, prayerIndex)
             val glyph = prayerGlyph(prayerName, prayerIndex)
 
+            val azaharTf = loadTypeface(context, "fonts/azahar_display.otf")
+            val taseesBold = loadTypeface(context, "fonts/tasees_bold.ttf")
+            val bunyaadBold = loadTypeface(context, "fonts/bunyaad_bold.ttf")
             val calligraphyTf = loadTypeface(context, "fonts/elgharib_5_prayers.ttf")
             val uthmanicTf = loadTypeface(context, "fonts/uthmanic_hafs.otf")
             val tajawalBold = loadTypeface(context, "fonts/tajawal_bold.ttf") ?: Typeface.DEFAULT_BOLD
@@ -163,6 +169,7 @@ class AdhanOverlayService : Service() {
             val root = FrameLayout(context).apply {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setBackgroundColor(Color.parseColor("#2E0D16"))
+                fitsSystemWindows = false
             }
 
             // 1. Living Ken Burns day/night backdrop
@@ -238,11 +245,41 @@ class AdhanOverlayService : Service() {
                 animators.add(this)
             }
 
-            // 4. Foreground living Adhan layout
+            // 4. Foreground living Adhan layout inside full-viewport ScrollView (never clips!)
+            val basePadH = dp(context, 20)
+            val basePadTop = dp(context, 24)
+            val basePadBottom = dp(context, 24)
+
             val content = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(context, 22), dp(context, 54), dp(context, 22), dp(context, 38))
+                setPadding(basePadH, basePadTop + dp(context, 18), basePadH, basePadBottom + dp(context, 12))
+            }
+
+            // Dynamically honor real status bar, cutout & navigation bar insets
+            root.setOnApplyWindowInsetsListener { _, insets ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(
+                        WindowInsets.Type.statusBars() or
+                            WindowInsets.Type.navigationBars() or
+                            WindowInsets.Type.displayCutout()
+                    )
+                    content.setPadding(
+                        basePadH + bars.left,
+                        basePadTop + bars.top,
+                        basePadH + bars.right,
+                        basePadBottom + bars.bottom
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    content.setPadding(
+                        basePadH + insets.systemWindowInsetLeft,
+                        basePadTop + insets.systemWindowInsetTop,
+                        basePadH + insets.systemWindowInsetRight,
+                        basePadBottom + insets.systemWindowInsetBottom
+                    )
+                }
+                insets
             }
 
             // Top bar: pill badge + close button
@@ -252,10 +289,11 @@ class AdhanOverlayService : Service() {
             }
             val topBadge = TextView(context).apply {
                 text = (if (night) "☽  " else "☀  ") + "طاعة • نداء الصلاة"
-                setTextColor(Color.WHITE)
+                setTextColor(Color.parseColor("#EADCD9"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                typeface = tajawalBold
-                setPadding(dp(context, 15), dp(context, 7), dp(context, 15), dp(context, 7))
+                typeface = taseesBold ?: tajawalBold
+                includeFontPadding = false
+                setPadding(dp(context, 15), dp(context, 8), dp(context, 15), dp(context, 8))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(context, 999).toFloat()
                     setColor(Color.parseColor("#663D121E"))
@@ -352,22 +390,37 @@ class AdhanOverlayService : Service() {
             }
             content.addView(hayya)
 
-            // Prayer name in royal Elgharib-5 Prayers calligraphy font
+            // Prayer name in royal Elgharib-5 Prayers calligraphy font (with Azahar fallback)
             val title = TextView(context).apply {
                 if (glyph != null && calligraphyTf != null) {
                     text = glyph
                     typeface = calligraphyTf
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 68f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 62f)
                 } else {
                     text = "صلاة $prayerName"
-                    typeface = tajawalExtraBold
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 38f)
+                    typeface = azaharTf ?: bunyaadBold ?: tajawalExtraBold
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 36f)
                 }
-                setTextColor(Color.WHITE)
+                setTextColor(Color.parseColor("#EADCD9"))
                 gravity = Gravity.CENTER
-                setShadowLayer(24f, 0f, 4f, Color.parseColor("#99C08552"))
+                includeFontPadding = false
+                setShadowLayer(22f, 0f, 4f, Color.parseColor("#99C08552"))
             }
             content.addView(title)
+
+            // Subtitle prayer label in primary Azahar Display for crisp immediate recognition
+            val prayerNameSub = TextView(context).apply {
+                text = "صلاة $prayerName"
+                setTextColor(Color.parseColor("#E6EADCD9"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                typeface = azaharTf ?: bunyaadBold ?: tajawalBold
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setPadding(0, dp(context, 4), 0, 0)
+            }
+            if (glyph != null && calligraphyTf != null) {
+                content.addView(prayerNameSub)
+            }
 
             // Time pill (Tajawal ExtraBold matching preview!)
             val timePill = TextView(context).apply {
@@ -467,20 +520,20 @@ class AdhanOverlayService : Service() {
 
             content.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
 
-            // Primary champagne-gold button: إيقاف الأذان وإغلاق (Tajawal ExtraBold)
+            // Primary rose-gold button: إيقاف الأذان وإغلاق (Bunyaad/Azahar-paired clarity)
             val stopBtn = Button(context).apply {
                 text = "إيقاف الأذان وإغلاق"
                 setTextColor(Color.parseColor("#2E0D16"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                typeface = tajawalExtraBold
+                typeface = bunyaadBold ?: tajawalExtraBold
                 isAllCaps = false
                 background = GradientDrawable(
                     GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(Color.parseColor("#D9A273"), Color.parseColor("#C08552"))
+                    intArrayOf(Color.parseColor("#EADCD9"), Color.parseColor("#C08552"))
                 ).apply {
                     cornerRadius = dp(context, 999).toFloat()
                 }
-                setPadding(dp(context, 24), dp(context, 15), dp(context, 24), dp(context, 15))
+                setPadding(dp(context, 24), dp(context, 14), dp(context, 24), dp(context, 14))
                 setOnClickListener { onClose() }
             }
             content.addView(
@@ -488,7 +541,9 @@ class AdhanOverlayService : Service() {
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                )
+                ).apply {
+                    topMargin = dp(context, 14)
+                }
             )
 
             // Secondary buttons row: كتم الصوت / إعادة الأذان | الذهاب للصلاة
@@ -547,8 +602,21 @@ class AdhanOverlayService : Service() {
                 }
             )
 
+            val scrollWrap = ScrollView(context).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                addView(
+                    content,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT
+                    )
+                )
+            }
+
             root.addView(
-                content,
+                scrollWrap,
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
@@ -676,23 +744,46 @@ class AdhanOverlayService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            type,
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_FULLSCREEN or
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.CENTER
-            // Cover camera cutout / notch seamlessly edge-to-edge on Android 9+
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val params = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = wm.maximumWindowMetrics.bounds
+            WindowManager.LayoutParams(
+                bounds.width(),
+                bounds.height(),
+                type,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = 0
+                y = 0
+                fitInsetsTypes = 0
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        } else {
+            WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                type,
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN or
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.CENTER
+                // Cover camera cutout / notch seamlessly edge-to-edge on Android 9+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
             }
         }
 
@@ -735,6 +826,14 @@ class AdhanOverlayService : Service() {
 
         try {
             wm.addView(handle.root, params)
+            handle.root.requestApplyInsets()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                handle.root.windowInsetsController?.let { controller ->
+                    controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                    controller.systemBarsBehavior =
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+            }
             viewHandle = handle
         } catch (_: Exception) {
             handle.cancel()

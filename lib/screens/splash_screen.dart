@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../app_state.dart';
 import '../theme/app_theme.dart';
 import 'main_shell.dart';
+import 'onboarding_screen.dart';
 
 /// Fast, clean static splash screen (Royal Burgundy, Dark Wine, Dusty Rose &
 /// Rose Gold identity) with zero looping animations for instant launch.
@@ -23,10 +25,12 @@ class _SplashScreenState extends State<SplashScreen> {
   void _goHome() {
     if (_navigated || !mounted) return;
     _navigated = true;
+    final done = AppServices.of(context).settings.onboardingDone;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: Duration.zero,
-        pageBuilder: (_, __, ___) => const MainShell(),
+        pageBuilder: (_, __, ___) =>
+            done ? const MainShell() : const OnboardingScreen(),
       ),
     );
   }

@@ -82,34 +82,40 @@ abstract final class AppFonts {
   /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
   static const String body = 'Tajawal';
 
-  /// Geometric modern Arabic display font (5 weights: 400–900; Arabic glyphs +
-  /// Arabic-Indic digits; paired with `Tajawal` fallback for Latin/Western digits).
+  /// Primary iconic display font (`29LT Azahar Display AL TN Trial Black`).
+  /// Always paired with fallback fonts for any missing glyphs/digits.
+  static const String display = 'AzaharDisplay';
+
+  /// Thick geometric modern Arabic display font (5 weights: 400–900; Arabic
+  /// glyphs + Arabic-Indic digits; paired with `Tajawal` fallback).
   static const String bunyaad = 'Bunyaad';
 
   /// Heritage Saudi Arabic display font (LGPL, full Arabic + Latin + digits).
   static const String tasees = 'Tasees';
 
-  /// Editorial Arabic serif for reflective reading & curated card headlines.
+  /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
   static const String thmanyah = 'ThmanyahSerif';
 
   /// Preserved manuscript font for the Holy Quran.
   static const String quran = 'UthmanicHafs';
 }
 
-/// Reorganized typography hierarchy balancing modern clarity, Islamic heritage,
-/// and refined editorial reading:
-/// - **Bunyaad**: Brand mark, splash title & crisp navigation/screen headers.
+/// Typography hierarchy centered on **Azahar Display** as the primary brand
+/// & headline font, supported harmoniously by **Bunyaad**, **Tasees**,
+/// **Thmanyah Serif Text Bold**, and **Tajawal**:
+/// - **AzaharDisplay**: Primary brand title, splash title & screen/AppBar titles.
+/// - **Bunyaad (Bold/ExtraBold/Black)**: Thick modern card headlines.
 /// - **Tasees**: Sacred/heritage titles, section headers & splash tagline.
-/// - **ThmanyahSerif**: Long reading passages (Hadith, Adhkar) & editorial card titles.
+/// - **ThmanyahSerif**: Long reflective reading passages (Hadith, Adhkar).
 /// - **Tajawal**: Everyday UI copy, settings, metadata, chips, buttons & controls.
 abstract final class AppTextStyles {
-  /// Splash app brand title (`طاعة`).
+  /// Splash app brand title (`طاعة`) — Primary Azahar Display.
   static TextStyle splashBrand(Color color) => TextStyle(
-        fontFamily: AppFonts.bunyaad,
-        fontFamilyFallback: const [AppFonts.body],
-        fontSize: 42,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
+        fontSize: 44,
         fontWeight: FontWeight.w900,
-        height: 1.22,
+        height: 1.24,
         color: color,
       );
 
@@ -122,23 +128,23 @@ abstract final class AppTextStyles {
         color: color,
       );
 
-  /// Modern geometric brand / main shell headers (`طاعة`, `المزيد`).
-  static TextStyle brandTitle(Color color, {double size = 23}) => TextStyle(
-        fontFamily: AppFonts.bunyaad,
-        fontFamilyFallback: const [AppFonts.body],
+  /// Primary brand / main shell headers (`طاعة`, `المزيد`) — Azahar Display.
+  static TextStyle brandTitle(Color color, {double size = 24}) => TextStyle(
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
         fontSize: size,
-        fontWeight: FontWeight.w800,
-        height: 1.26,
+        fontWeight: FontWeight.w900,
+        height: 1.28,
         color: color,
       );
 
-  /// Crisp modern geometric screen & AppBar titles (Prayer, Quran, Adhkar, etc.).
-  static TextStyle screenTitle(Color color, {double size = 20.5}) => TextStyle(
-        fontFamily: AppFonts.bunyaad,
-        fontFamilyFallback: const [AppFonts.body],
+  /// Primary screen & AppBar titles (Prayer, Quran, Adhkar, etc.) — Azahar Display.
+  static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
         fontSize: size,
-        fontWeight: FontWeight.w700,
-        height: 1.28,
+        fontWeight: FontWeight.w900,
+        height: 1.30,
         color: color,
       );
 
@@ -152,18 +158,18 @@ abstract final class AppTextStyles {
         color: color,
       );
 
-  /// Editorial serif card titles (primary Adhkar photo cards, hero action cards).
+  /// Thick geometric card titles (primary Adhkar photo cards, hero action cards).
   static TextStyle cardTitle(
     Color color, {
-    double size = 15.5,
+    double size = 16,
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.thmanyah,
+        fontFamily: AppFonts.bunyaad,
         fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
-        fontWeight: FontWeight.w700,
-        height: 1.36,
+        fontWeight: FontWeight.w800,
+        height: 1.32,
         color: color,
         shadows: shadows,
       );

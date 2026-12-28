@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../data/adhan_voices.dart';
 import '../data/prayer_calligraphy.dart';
+import '../theme/app_theme.dart';
 
 /// Full-screen, living Adhan experience with:
 /// - Day / Night photographic backdrop (`adhan_day.jpg` / `adhan_night.jpg`)
@@ -65,6 +66,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
       ),
     );
 
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final services = AppServices.of(context);
@@ -75,6 +77,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
 
   @override
   void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _ambient.dispose();
     _wave.dispose();
     super.dispose();
@@ -156,12 +159,18 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
             ),
           ),
 
-          // 4. Foreground living Adhan layout
+          // 4. Foreground living Adhan layout (full viewport, never clips on any screen)
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
-              child: Column(
-                children: [
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                      child: Column(
+                        children: [
                   // Top status bar + close glass button
                   Row(
                     children: [
@@ -194,8 +203,9 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                 const Text(
                                   'طاعة • نداء الصلاة',
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
+                                    fontFamily: AppFonts.tasees,
+                                    color: Color(0xFFEADCD9),
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -310,15 +320,15 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                   const SizedBox(height: 8),
 
                   // Royal Elgharib-5 Prayers calligraphy title
-                  if (glyph != null)
+                  if (glyph != null) ...[
                     Text(
                       glyph,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: PrayerCalligraphy.fontFamily,
-                        fontSize: 64,
+                        fontSize: 62,
                         height: 1.05,
-                        color: Colors.white,
+                        color: Color(0xFFEADCD9),
                         shadows: [
                           Shadow(
                             color: Color(0xB32E0D16),
@@ -326,20 +336,34 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                             offset: Offset(0, 4),
                           ),
                           Shadow(
-                            color: Color(0x66EADCD9),
+                            color: Color(0x66C08552),
                             blurRadius: 24,
                           ),
                         ],
                       ),
-                    )
-                  else
+                    ),
+                    const SizedBox(height: 2),
                     Text(
                       'صلاة ${widget.prayerName}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 38,
-                        fontWeight: FontWeight.w800,
+                        fontFamily: AppFonts.display,
+                        fontFamilyFallback: [AppFonts.bunyaad, AppFonts.body],
+                        color: Color(0xFFEADCD9),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ] else
+                    Text(
+                      'صلاة ${widget.prayerName}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: AppFonts.display,
+                        fontFamilyFallback: [AppFonts.bunyaad, AppFonts.body],
+                        color: Color(0xFFEADCD9),
+                        fontSize: 36,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
 
@@ -606,7 +630,11 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                       );
                     },
                   ),
-                ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
