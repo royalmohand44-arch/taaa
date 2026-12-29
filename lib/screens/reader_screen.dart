@@ -9,6 +9,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
 import '../data/sajdah_ayahs.dart';
+import '../data/quran_divisions.dart';
 import '../models/quran_models.dart';
 import '../services/qcf4_mushaf_service.dart';
 import '../services/tafseer_service.dart';
@@ -19,22 +20,6 @@ import '../widgets/surah_cartouche.dart';
 enum _ReaderTone { parchment, pure, night }
 
 const Color _kMushafStopRed = Color(0xFFB3262F);
-
-// بداية كل حزب من الأحزاب الستين في ترتيب المصحف.
-const List<(int surah, int ayah)> _kHizbStarts = [
-  (1, 1), (2, 75), (2, 142), (2, 203), (2, 253),
-  (3, 1), (3, 75), (3, 153), (4, 12), (4, 75),
-  (4, 135), (5, 12), (5, 67), (6, 1), (6, 74),
-  (6, 141), (7, 47), (7, 142), (8, 1), (9, 1),
-  (9, 60), (9, 122), (10, 71), (11, 41), (12, 1),
-  (12, 101), (14, 1), (16, 1), (16, 90), (17, 50),
-  (18, 32), (19, 22), (20, 55), (21, 1), (22, 1),
-  (23, 1), (24, 21), (25, 21), (26, 111), (27, 82),
-  (28, 76), (29, 64), (31, 22), (33, 31), (34, 24),
-  (36, 28), (37, 145), (39, 32), (40, 41), (41, 47),
-  (43, 24), (46, 1), (48, 18), (51, 31), (55, 1),
-  (58, 1), (61, 1), (66, 1), (70, 19), (78, 1),
-];
 
 const List<(String slug, String name)> _kEveryAyahReciters = [
   ('Alafasy_128kbps', 'مشاري العفاسي'),
@@ -222,18 +207,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final index = western.indexOf(digit);
       return index < 0 ? digit : eastern[index];
     }).join();
-  }
-
-  int _hizbForVerse(Verse? verse) {
-    if (verse == null) return 1;
-    for (var i = _kHizbStarts.length - 1; i >= 0; i--) {
-      final start = _kHizbStarts[i];
-      if (verse.surahId > start.surah ||
-          (verse.surahId == start.surah && verse.num >= start.ayah)) {
-        return i + 1;
-      }
-    }
-    return 1;
   }
 
   Verse? _nextVerse(AppServices services, Verse current) {
@@ -1409,7 +1382,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       ),
                       Text(
-                        'الجزء ${_arabicDigits(page.juz)}  •  الحزب ${_arabicDigits(_hizbForVerse(page.firstVerse))}',
+                        'الجزء ${_arabicDigits(page.juz)}  •  الحزب ${_arabicDigits(hizbNumberForVerse(page.firstVerse?.surahId ?? 1, page.firstVerse?.num ?? 1))}',
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: muted,
