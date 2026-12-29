@@ -23,9 +23,9 @@ on:
         required: false
         default: true
       expected_sha256:
-        description: "Optional expected Signer #1 SHA-256 fingerprint to verify continuity with prior published APK"
+        description: "Verified current release Signer #1 SHA-256 fingerprint (change only during an intentional signing-key rotation)"
         required: false
-        default: ""
+        default: "2e32c2d03d092dd8827861895c76ea07348c9c19136bf8950a39b56127e19948"
 
 concurrency:
   group: shorebird-full-release
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout source repository
@@ -437,3 +437,30 @@ jobs:
               --notes "$BODY" \
               --latest
           fi
+
+      - name: Publish direct APK release in this repository
+        if: ${{ inputs.publish_to_taaa_apk != true && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD: ${{ steps.meta.outputs.build }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          VERSIONED_APK="out/MR1-TAAA-${VERSION}.apk"
+          cp out/MR1-TAAA.apk "$VERSIONED_APK"
+          BODY="$(printf -- "## طاعة | TAA'A v%s (Build %s)\\n\\n%s\\n\\n### تحميل أندرويد مباشر\\n- حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.\\n- الملف موقّع وتم التحقق من تطابق بصمة شهادة الإصدار السابقة.\\n- نسخة Google Play: **app-release.aab**\\n- تطوير وتصميم: **MR1 | مهند**\\n" "$VERSION" "$BUILD" "$NOTES")"
+          ASSETS=(out/MR1-TAAA.apk "$VERSIONED_APK" out/app-release.aab)
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --repo "$REPO" \
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
+              --notes "$BODY" \
+              --latest
+          fi
+          echo "::notice::DIRECT_LATEST_TAG=${TAG}"
