@@ -475,10 +475,19 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v${VERSION}"
-          VERSIONED_APK="out/MR1-TAAA-${VERSION}.apk"
-          cp out/MR1-TAAA.apk "$VERSIONED_APK"
-          BODY="$(printf -- "## طاعة | TAA'A v%s (Build %s)\\n\\n%s\\n\\n### تحميل أندرويد مباشر\\n- حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.\\n- الملف موقّع وتم التحقق من تطابق بصمة شهادة الإصدار السابقة.\\n- نسخة Google Play: **app-release.aab**\\n- تطوير وتصميم: **MR1 | مهند**\\n" "$VERSION" "$BUILD" "$NOTES")"
-          ASSETS=(out/MR1-TAAA.apk "$VERSIONED_APK" out/app-release.aab)
+          BODY="$(cat <<EOF
+          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
+
+          ${NOTES}
+
+          ### تحميل أندرويد مباشر
+          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
+          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
+          - نسخة Google Play: **app-release.aab**
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )"
+          ASSETS=(out/MR1-TAAA.apk out/app-release.aab)
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
             gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
