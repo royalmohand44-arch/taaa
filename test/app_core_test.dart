@@ -1,11 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taaa/data/sajdah_ayahs.dart';
+import 'package:taaa/data/quran_divisions.dart';
 import 'package:taaa/services/hadith_service.dart';
 import 'package:taaa/services/hijri_service.dart';
 import 'package:taaa/services/prayer_service.dart';
 import 'package:taaa/services/qibla_service.dart';
 
 void main() {
+  group('Madinah Mushaf Hizb boundaries', () {
+    test('Contains all 60 standard Hizb starts', () {
+      expect(quranHizbStarts.length, 60);
+    });
+
+    test('Returns correct Hizb immediately before and at boundaries', () {
+      expect(hizbNumberForVerse(1, 1), 1);
+      expect(hizbNumberForVerse(2, 74), 1);
+      expect(hizbNumberForVerse(2, 75), 2);
+      expect(hizbNumberForVerse(3, 14), 5);
+      expect(hizbNumberForVerse(3, 15), 6);
+      expect(hizbNumberForVerse(3, 92), 6);
+      expect(hizbNumberForVerse(3, 93), 7);
+      expect(hizbNumberForVerse(87, 1), 60);
+    });
+  });
+
   group('QiblaService math', () {
     test('Cairo bearing toward Kaaba is southeast (~136 deg)', () {
       final bearing = QiblaService.calculateBearing(30.0444, 31.2357);
