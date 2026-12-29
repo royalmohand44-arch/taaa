@@ -129,16 +129,16 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                 stops: const [0.0, 0.38, 0.72, 1.0],
                 colors: widget.isNight
                     ? const [
-                        Color(0x14000000),
-                        Color(0x26000000),
-                        Color(0x52000000),
-                        Color(0x99000000),
+                        Color(0x00000000),
+                        Color(0x08000000),
+                        Color(0x12000000),
+                        Color(0x1F000000),
                       ]
                     : const [
-                        Color(0x08000000),
-                        Color(0x14000000),
-                        Color(0x33000000),
-                        Color(0x80000000),
+                        Color(0x00000000),
+                        Color(0x04000000),
+                        Color(0x0A000000),
+                        Color(0x16000000),
                       ],
               ),
             ),
