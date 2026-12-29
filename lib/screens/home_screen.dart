@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
 import '../data/prayer_calligraphy.dart';
@@ -128,8 +129,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         GestureDetector(
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const HijriScreen(),
+                            AppSmoothRoute(
+                              page: const HijriScreen(),
                             ),
                           ),
                           child: Text(
@@ -163,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       backgroundColor: c.card,
                     ),
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      AppSmoothRoute(page: const SettingsScreen()),
                     ),
                     icon: Icon(Icons.settings_rounded, color: c.text, size: 20),
                   ),
@@ -538,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.explore_rounded,
                     'القبلة',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const QiblaScreen())),
+                        AppSmoothRoute(page: const QiblaScreen())),
                     photoAsset: TaaaPhotos.kaabaQibla,
                     photoAlignment: const Alignment(0.0, 0.35),
                   ),
@@ -547,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.headphones_rounded,
                     'التلاوات',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AudioScreen())),
+                        AppSmoothRoute(page: const AudioScreen())),
                     photoAsset: TaaaPhotos.audioRecitation,
                     photoAlignment: const Alignment(0.0, -0.2),
                   ),
@@ -555,8 +556,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     Icons.fingerprint_rounded,
                     'السبحة',
-                    () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const TasbihScreen())),
+                    () => Navigator.of(context).push(AppSmoothRoute(
+                        page: const TasbihScreen())),
                     photoAsset: TaaaPhotos.tasbihWooden,
                     photoAlignment: const Alignment(0.0, 0.0),
                   ),
@@ -565,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.auto_awesome_rounded,
                     'أسماء الله',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const NamesScreen())),
+                        AppSmoothRoute(page: const NamesScreen())),
                     photoAsset: TaaaPhotos.namesCalligraphy,
                     photoAlignment: const Alignment(0.0, -0.1),
                   ),
@@ -573,8 +574,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     Icons.track_changes_rounded,
                     'الختمة',
-                    () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const KhatmaScreen())),
+                    () => Navigator.of(context).push(AppSmoothRoute(
+                        page: const KhatmaScreen())),
                     photoAsset: TaaaPhotos.khatmaSunlight,
                     photoAlignment: const Alignment(0.0, 0.1),
                   ),
@@ -597,8 +598,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ReaderScreen(
+                      AppSmoothRoute(
+                        page: ReaderScreen(
                           initialPage: dailyVerse.page,
                           initialHighlightKey:
                               '${dailyVerse.surahId}:${dailyVerse.num}',
@@ -690,7 +691,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const StatsScreen()),
+          AppSmoothRoute(page: const StatsScreen()),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -753,7 +754,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: radius,
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
+          AppSmoothRoute(page: ReaderScreen(initialPage: page)),
         ),
         child: TaaaPhotoBackdrop(
           assetPath: TaaaPhotos.quranCard,
@@ -916,7 +917,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return Material(
+    return AppPressScale(
+      scale: 0.96,
+      child: Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -974,6 +977,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

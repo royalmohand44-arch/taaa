@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
@@ -258,8 +259,8 @@ class KhatmaScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReaderScreen(initialPage: targetPage),
+                        AppSmoothRoute(
+                          page: ReaderScreen(initialPage: targetPage),
                         ),
                       ),
                       icon: const Icon(Icons.menu_book_rounded, size: 19),
@@ -325,8 +326,8 @@ class KhatmaScreen extends StatelessWidget {
                         settings.toggleKhatmaPage(startPage);
                       },
                       onLongPress: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
+                        AppSmoothRoute(
+                          page:
                               ReaderScreen(initialPage: startPage),
                         ),
                       ),

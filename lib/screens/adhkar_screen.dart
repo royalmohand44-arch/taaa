@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
@@ -108,8 +109,8 @@ Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
       .where((h) => h.normalizedName == selected.hisnNormalizedName)
       .toList();
   await Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => AdhkarChapterScreen(
+    AppSmoothRoute(
+      page: AdhkarChapterScreen(
         title: selected.title,
         items: items,
         heroAsset: selected.assetPath,
@@ -162,7 +163,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           (e) => _HisnChapter(
             normalizedName: e.key,
             displayName: e.value.first.normalizedName,
-            items: e.value,
+            items: organizeAdhkarItems(e.key, e.value),
             isDua: _isDuaChapter(e.key),
           ),
         )
@@ -179,8 +180,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }) async {
     final doneSet = _completedByChapter.putIfAbsent(chapterKey, () => <int>{});
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AdhkarChapterScreen(
+      AppSmoothRoute(
+        page: AdhkarChapterScreen(
           title: title,
           items: items,
           heroAsset: heroAsset,
@@ -417,7 +418,9 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return Material(
+    return AppPressScale(
+      scale: 0.96,
+      child: Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -522,6 +525,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -599,7 +603,9 @@ class _ChapterRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final complete = itemCount > 0 && doneCount >= itemCount;
-    return Card(
+    return AppPressScale(
+      scale: 0.985,
+      child: Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -635,6 +641,7 @@ class _ChapterRowCard extends StatelessWidget {
           size: 14,
           color: c.muted,
         ),
+      ),
       ),
     );
   }
@@ -782,13 +789,18 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                 final left = _left[i] ?? target;
                 final done = left <= 0;
                 final read = (target - left).clamp(0, target);
+                final virtue = adhkarVirtueFor(item);
 
                 return Padding(
                   key: _itemKeys[i],
                   padding: EdgeInsets.only(
                     bottom: i == widget.items.length - 1 ? 0 : 10,
                   ),
-                  child: Card(
+                  child: AppEntrance(
+                    index: i,
+                    child: AppPressScale(
+                      scale: 0.985,
+                      child: Card(
                     margin: EdgeInsets.zero,
                     color: done ? c.soft : c.card,
                     child: InkWell(
@@ -827,26 +839,59 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                               height: 1.92,
                             ),
                           ),
-                          if (item.source.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              item.source,
-                              style: TextStyle(
-                                color: c.muted,
-                                fontSize: 11.5,
-                                height: 1.5,
+                          if (virtue.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: c.gold.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: c.gold.withValues(alpha: 0.22),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 15,
+                                    color: c.gold,
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Expanded(
+                                    child: Text(
+                                      virtue,
+                                      style: TextStyle(
+                                        color:
+                                            c.text.withValues(alpha: 0.82),
+                                        fontSize: 12.5,
+                                        height: 1.55,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              LuxuryStatusBadge(
+                              AnimatedScale(
+                                scale: done ? 1.06 : 1.0,
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOutBack,
+                                child: LuxuryStatusBadge(
                                 label: done
                                     ? 'تم الذكر • $target / $target'
                                     : 'التكرار: $read / $target',
                                 active: done,
                                 icon: Icons.verified_rounded,
+                                ),
                               ),
                               const Spacer(),
                               IconButton(
@@ -867,8 +912,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                                 visualDensity: VisualDensity.compact,
                                 tooltip: 'مشاركة',
                                 onPressed: () => Share.share(
-                                  item.source.isNotEmpty
-                                      ? '${item.content}\n\n(${item.source})'
+                                  virtue.isNotEmpty
+                                      ? '${item.content}\n\nفضل الذكر: $virtue'
                                       : item.content,
                                 ),
                                 icon: Icon(Icons.share_rounded,
@@ -890,6 +935,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                         ],
                       ),
                     ),
+                  ),
+                  ),
                   ),
                 ),
               );

@@ -60,6 +60,22 @@ class DataRepository {
         .map((e) => HisnItem.fromJson(e as Map<String, dynamic>))
         .toList();
 
+    // 3b. استكمال الأذكار الناقصة (ذكري مساء وباب أدعية قرآنية) من طبقة
+    // Dart نفسها — تصل كباتش OTA دون تغيير ملفات assets، مع منع أي تكرار.
+    final seenHisn = <String>{};
+    hisn = hisn.where((h) {
+      final key =
+          '${h.normalizedName}|${adhkarNorm(h.content)}|${h.count}';
+      return seenHisn.add(key);
+    }).toList();
+    for (final extra in kSupplementalHisnItems) {
+      final key =
+          '${extra.normalizedName}|${adhkarNorm(extra.content)}|${extra.count}';
+      if (seenHisn.add(key)) {
+        hisn.add(extra);
+      }
+    }
+
     // 4. 99 Names of Allah
     final rawNames = await rootBundle.loadString('assets/data/names.json');
     names = (jsonDecode(rawNames) as List<dynamic>)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import 'reader_screen.dart';
@@ -66,8 +67,8 @@ class _SavedScreenState extends State<SavedScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ReaderScreen(
+                                AppSmoothRoute(
+                                  page: ReaderScreen(
                                     initialPage: page,
                                     initialHighlightKey: entry.key,
                                   ),
@@ -128,8 +129,8 @@ class _SavedScreenState extends State<SavedScreen> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(20),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ReaderScreen(
+                                AppSmoothRoute(
+                                  page: ReaderScreen(
                                     initialPage: page,
                                     initialHighlightKey: entry.key,
                                   ),

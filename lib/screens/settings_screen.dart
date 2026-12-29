@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../app_info.dart';
@@ -473,8 +474,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_left_rounded),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const VoiceDhikrScreen(),
+                      AppSmoothRoute(
+                        page: const VoiceDhikrScreen(),
                       ),
                     ),
                   ),
@@ -613,8 +614,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     onTap: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
+                        AppSmoothRoute(
+                          page:
                               const OnboardingScreen(returnToCaller: true),
                         ),
                       );

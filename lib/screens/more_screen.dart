@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
@@ -167,7 +168,10 @@ class MoreScreen extends StatelessWidget {
                 delegate: SliverChildBuilderDelegate(
                   (context, i) {
                     final item = _kTopFour[i];
-                    return _MorePhotoGridCard(item: item);
+                    return AppPressScale(
+                      scale: 0.96,
+                      child: _MorePhotoGridCard(item: item),
+                    );
                   },
                   childCount: _kTopFour.length,
                 ),
@@ -182,14 +186,17 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final it = photoRows[i];
-                  return _MoreWidePhotoCard(
+                  return AppPressScale(
+                    scale: 0.98,
+                    child: _MoreWidePhotoCard(
                     icon: it.$1,
                     title: it.$2,
                     subtitle: it.$3,
                     assetPath: it.$5,
                     alignment: it.$6,
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => it.$4),
+                      AppSmoothRoute(page: it.$4),
+                    ),
                     ),
                   );
                 },
@@ -204,14 +211,16 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
                   final it = utilityRows[i];
-                  return Card(
+                  return AppPressScale(
+                    scale: 0.985,
+                    child: Card(
                     margin: EdgeInsets.zero,
                     child: ListTile(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => it.$4),
+                        AppSmoothRoute(page: it.$4),
                       ),
                       leading: CircleAvatar(
                         radius: 21,
@@ -235,6 +244,7 @@ class MoreScreen extends StatelessWidget {
                         size: 15,
                         color: c.muted,
                       ),
+                    ),
                     ),
                   );
                 },
@@ -367,7 +377,7 @@ class _MorePhotoGridCard extends StatelessWidget {
       child: InkWell(
         borderRadius: radius,
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => item.destination),
+          AppSmoothRoute(page: item.destination),
         ),
         child: TaaaPhotoBackdrop(
           assetPath: item.assetPath,

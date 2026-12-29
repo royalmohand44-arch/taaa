@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../data/quran_calligraphy.dart';
 import '../theme/app_theme.dart';
@@ -81,7 +82,7 @@ class _QuranScreenState extends State<QuranScreen> {
     ctrl.dispose();
     if (page != null && context.mounted) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
+        AppSmoothRoute(page: ReaderScreen(initialPage: page)),
       );
     }
   }
@@ -141,8 +142,8 @@ class _QuranScreenState extends State<QuranScreen> {
                         const SizedBox(width: 6),
                         FilledButton.tonalIcon(
                           onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ReaderScreen(initialPage: lastPage),
+                            AppSmoothRoute(
+                              page: ReaderScreen(initialPage: lastPage),
                             ),
                           ),
                           icon: const Icon(Icons.bookmark_rounded, size: 16),
@@ -156,8 +157,8 @@ class _QuranScreenState extends State<QuranScreen> {
                     InkWell(
                       borderRadius: BorderRadius.circular(18),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReaderScreen(initialPage: lastPage),
+                        AppSmoothRoute(
+                          page: ReaderScreen(initialPage: lastPage),
                         ),
                       ),
                       child: TaaaPhotoBackdrop(
@@ -234,8 +235,8 @@ class _QuranScreenState extends State<QuranScreen> {
                         if (stopVerse == null) {
                           Navigator.of(context)
                               .push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
+                                AppSmoothRoute(
+                                  page:
                                       ReaderScreen(initialPage: lastPage),
                                 ),
                               )
@@ -253,8 +254,8 @@ class _QuranScreenState extends State<QuranScreen> {
                         }
                         Navigator.of(context)
                             .push(
-                              MaterialPageRoute(
-                                builder: (_) => ReaderScreen(
+                              AppSmoothRoute(
+                                page: ReaderScreen(
                                   initialPage: stopVerse.page,
                                   initialHighlightKey: stopKey,
                                 ),
@@ -458,8 +459,8 @@ class _QuranScreenState extends State<QuranScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
+                                AppSmoothRoute(
+                                  page:
                                       ReaderScreen(initialPage: s.startPage),
                                 ),
                               ),
@@ -548,8 +549,8 @@ class _QuranScreenState extends State<QuranScreen> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
+                          AppSmoothRoute(
+                            page:
                                 ReaderScreen(initialPage: startPage),
                           ),
                         ),
@@ -663,8 +664,8 @@ class _QuranScreenState extends State<QuranScreen> {
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ReaderScreen(
+                AppSmoothRoute(
+                  page: ReaderScreen(
                     initialPage: v.page,
                     initialHighlightKey: '${v.surahId}:${v.num}',
                   ),

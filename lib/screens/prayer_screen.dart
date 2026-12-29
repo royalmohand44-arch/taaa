@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../data/adhan_voices.dart';
@@ -362,9 +363,9 @@ class _PrayerScreenState extends State<PrayerScreen>
 
   void _openOverlay(int prayerIdx, String name, String timeLabel) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      AppSmoothRoute(
         fullscreenDialog: true,
-        builder: (_) => AdhanOverlayScreen(
+        page: AdhanOverlayScreen(
           prayerName: name,
           prayerIndex: prayerIdx,
           timeLabel: timeLabel,

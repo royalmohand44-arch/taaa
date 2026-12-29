@@ -116,10 +116,15 @@ class FloatingPillNav extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        active ? item.activeIcon : item.icon,
-                        size: 21,
-                        color: fg,
+                      AnimatedScale(
+                        scale: active ? 1.12 : 1.0,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutBack,
+                        child: Icon(
+                          active ? item.activeIcon : item.icon,
+                          size: 21,
+                          color: fg,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(

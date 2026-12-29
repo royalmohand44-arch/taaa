@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_state.dart';
@@ -26,22 +27,30 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell>
+    with SingleTickerProviderStateMixin {
   static const String _tourDoneKey = 'taaa_spotlight_tour_done_v1';
 
   int _index = 0;
   bool _checkedPendingAdhan = false;
   bool _showTour = false;
   final List<GlobalKey> _navKeys = List.generate(5, (_) => GlobalKey());
+  late final AnimationController _tabFade;
 
   @override
   void initState() {
     super.initState();
+    _tabFade = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+      value: 1.0,
+    );
     MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
   }
 
   @override
   void dispose() {
+    _tabFade.dispose();
     MainShell.replayTourTrigger.removeListener(_onReplayTourRequested);
     super.dispose();
   }
@@ -146,9 +155,9 @@ class _MainShellState extends State<MainShell> {
       final idx = (data['prayerIndex'] as int?) ?? -1;
       final now = DateTime.now();
       Navigator.of(context).push(
-        MaterialPageRoute(
+        AppSmoothRoute(
           fullscreenDialog: true,
-          builder: (_) => AdhanOverlayScreen(
+          page: AdhanOverlayScreen(
             prayerName: name,
             prayerIndex: idx,
             timeLabel: PrayerService.formatTime(now),
@@ -189,6 +198,7 @@ class _MainShellState extends State<MainShell> {
   void _setTab(int i) {
     if (i == _index) return;
     setState(() => _index = i);
+    _tabFade.forward(from: 0);
   }
 
   @override
@@ -207,10 +217,17 @@ class _MainShellState extends State<MainShell> {
       const MoreScreen(),
     ];
 
-    // Instant zero-lag tab switching while keeping scroll positions alive
-    final animatedPages = IndexedStack(
-      index: _index,
-      children: pages,
+    // Zero-lag tab switching keeping scroll positions alive, with a
+    // short soft fade (180ms) on the freshly shown page only. The
+    // IndexedStack itself is never remounted, so no state is lost.
+    final animatedPages = FadeTransition(
+      opacity: Tween<double>(begin: 0.55, end: 1.0).animate(
+        CurvedAnimation(parent: _tabFade, curve: Curves.easeOut),
+      ),
+      child: IndexedStack(
+        index: _index,
+        children: pages,
+      ),
     );
 
     if (isTablet) {
