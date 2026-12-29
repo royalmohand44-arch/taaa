@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../models/quran_models.dart';
 import 'cache_service.dart';

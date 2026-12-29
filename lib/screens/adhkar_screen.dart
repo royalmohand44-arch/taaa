@@ -3,6 +3,7 @@ import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
+import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
@@ -105,9 +106,12 @@ Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
   if (found == null) return;
   final selected = found;
   final services = AppServices.of(context);
-  final items = services.repo.hisn
-      .where((h) => h.normalizedName == selected.hisnNormalizedName)
-      .toList();
+  final items = organizeAdhkarItems(
+    selected.hisnNormalizedName,
+    services.repo.hisn
+        .where((h) => h.normalizedName == selected.hisnNormalizedName)
+        .toList(),
+  );
   await Navigator.of(context).push(
     AppSmoothRoute(
       page: AdhkarChapterScreen(
@@ -208,9 +212,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     // Group primary 4 from authentic Hisn Al-Muslim entries.
     final primaryLists = <String, List<HisnItem>>{};
     for (final card in _kPrimaryCards) {
-      primaryLists[card.key] = allHisn
-          .where((h) => h.normalizedName == card.hisnNormalizedName)
-          .toList();
+      primaryLists[card.key] = organizeAdhkarItems(
+        card.hisnNormalizedName,
+        allHisn
+            .where((h) => h.normalizedName == card.hisnNormalizedName)
+            .toList(),
+      );
     }
 
     // Unified remaining chapters (no splitting, no filtering, zero counts).

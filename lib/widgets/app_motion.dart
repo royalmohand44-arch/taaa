@@ -92,8 +92,8 @@ class AppEntrance extends StatelessWidget {
   Widget build(BuildContext context) {
     if (index > 14) return child;
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1)
-          .chain(CurveTween(curve: Curves.easeOutCubic)),
+      tween: Tween<double>(begin: 0, end: 1),
+      curve: Curves.easeOutCubic,
       duration: Duration(milliseconds: 240 + index * 35),
       builder: (context, t, child) {
         final clamped = t.clamp(0.0, 1.0);
