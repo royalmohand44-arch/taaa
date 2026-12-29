@@ -441,17 +441,17 @@ jobs:
           fi
           TAG="v${VERSION}"
           BODY="$(cat <<EOF
-## طاعة | TAA'A v${VERSION} (Build ${BUILD})
+          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
 
-${NOTES}
+          ${NOTES}
 
-### تحميل أندرويد مباشر
-- حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
-- تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
-- نسخة Google Play: **app-release.aab**
-- تطوير وتصميم: **MR1 | مهند**
-EOF
-)"
+          ### تحميل أندرويد مباشر
+          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
+          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
+          - نسخة Google Play: **app-release.aab**
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )"
           ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
           if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
             gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
