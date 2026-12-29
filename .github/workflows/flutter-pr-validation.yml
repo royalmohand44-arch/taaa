@@ -50,5 +50,8 @@ jobs:
           }
           cat /tmp/analyze.txt
 
+      - name: Run Flutter tests
+        run: flutter test
+
       - name: Build Android debug APK
         run: flutter build apk --debug --no-pub
