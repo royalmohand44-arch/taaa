@@ -401,7 +401,22 @@ jobs:
             echo "- **Fingerprint Match:** Not checked (expected_sha256 omitted)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-          "$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk)"
+          printf '%s\n' "$BADGING" | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+          PKG_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
+          if ! printf '%s' "$PKG_LINE" | grep -q "name='app.mr1.taaa'"; then
+            echo "::error::Unexpected Android application ID: $PKG_LINE"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionCode='${BUILD}'"; then
+            echo "::error::APK versionCode does not match expected build ${BUILD}: $PKG_LINE"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionName='${VERSION}'"; then
+            echo "::error::APK versionName does not match expected version ${VERSION}: $PKG_LINE"
+            exit 1
+          fi
+          echo "Verified package ID, versionName and versionCode for in-place Android update."
           ls -lh out/
 
       - name: Upload verified artifacts
