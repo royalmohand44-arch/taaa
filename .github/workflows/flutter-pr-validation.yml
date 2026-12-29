@@ -1,6 +1,15 @@
 name: Flutter PR validation
 
 on:
+  push:
+    branches:
+      - arena/29933f91-repo
+    paths:
+      - ".github/workflows/flutter-pr-validation.yml"
+      - "pubspec.yaml"
+      - "lib/**"
+      - "assets/**"
+      - "android/**"
   pull_request:
     branches:
       - main
