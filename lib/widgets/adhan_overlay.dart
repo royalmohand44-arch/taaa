@@ -120,7 +120,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
             child: Image.asset(bgAsset, fit: BoxFit.cover),
           ),
 
-          // 2. Rich atmospheric emerald gradient scrim
+          // 2. Neutral contrast layer: preserve the original photo's colors.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -128,17 +128,17 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                 end: Alignment.bottomCenter,
                 stops: const [0.0, 0.38, 0.72, 1.0],
                 colors: widget.isNight
-                    ? [
-                        const Color(0xCC2E0D16),
-                        const Color(0x7A6E1B2E),
-                        const Color(0xB82E0D16),
-                        const Color(0xF21F080E),
+                    ? const [
+                        Color(0x14000000),
+                        Color(0x26000000),
+                        Color(0x52000000),
+                        Color(0x99000000),
                       ]
-                    : [
-                        const Color(0xAD6E1B2E),
-                        const Color(0x663D121E),
-                        const Color(0xB82E0D16),
-                        const Color(0xF21F080E),
+                    : const [
+                        Color(0x08000000),
+                        Color(0x14000000),
+                        Color(0x33000000),
+                        Color(0x80000000),
                       ],
               ),
             ),

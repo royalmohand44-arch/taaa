@@ -108,39 +108,39 @@ class _MainShellState extends State<MainShell>
           icon: Icons.home_rounded,
           title: 'الصفحة الرئيسية',
           description:
-              'من هنا ترى الصلاة القادمة والعداد الحي، وآية اليوم، وأسرع اختصاراتك اليومية.',
+              'هنا تبدأ يومك وتتابع أهم ما تحتاجه من تطبيق طاعة.',
           onBeforeShow: () => _setTab(0),
         ),
         SpotlightStep(
           targetKey: _navKeys[1],
           icon: Icons.access_time_filled_rounded,
-          title: 'الصلاة والأذان والأذونات',
+          title: 'الصلاة والأذان',
           description:
-              'مواقيت الصلاة الدقيقة، اختيار المؤذن لكل صلاة، وضبط إذن الظهور فوق التطبيقات وتحسين البطارية.',
+              'تابع مواقيت الصلاة واضبط تنبيهات الأذان وإعداداته.',
           onBeforeShow: () => _setTab(1),
         ),
         SpotlightStep(
           targetKey: _navKeys[2],
           icon: Icons.menu_book_rounded,
-          title: 'المصحف والفاصل',
+          title: 'المصحف الشريف',
           description:
-              'مصحف طاعة بتقليب سريع وسلس. انقر على أي آية لوضع «فاصل» ثم ارجع إليه فوراً من بطاقة «الذهاب إلى الفاصل» أو أيقونة الدبوس أعلى القارئ.',
+              'اقرأ القرآن من المصحف، واحفظ موضع قراءتك والفاصل الذي وصلت إليه.',
           onBeforeShow: () => _setTab(2),
         ),
         SpotlightStep(
           targetKey: _navKeys[3],
           icon: Icons.spa_rounded,
-          title: 'الأذكار وحصن المسلم',
+          title: 'الأذكار',
           description:
-              'أذكار الصباح والمساء وبعد الصلاة والأدعية اليومية مع عداد تكرار مريح لكل ذكر.',
+              'تصفح الأذكار اليومية وسجّل ما تقرؤه منها.',
           onBeforeShow: () => _setTab(3),
         ),
         SpotlightStep(
           targetKey: _navKeys[4],
           icon: Icons.grid_view_rounded,
-          title: 'المزيد والإعدادات',
+          title: 'باقي أدوات التطبيق',
           description:
-              'التلاوات مع مؤقت التلاوة المخصّص، الحديث، السبحة، الختمة، القبلة، والإعدادات وإعادة هذه الجولة في أي وقت.',
+              'من هنا تصل إلى بقية خدمات طاعة وإعدادات التطبيق.',
           onBeforeShow: () => _setTab(4),
         ),
       ];

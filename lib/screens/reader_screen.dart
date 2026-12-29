@@ -18,6 +18,24 @@ import '../widgets/surah_cartouche.dart';
 
 enum _ReaderTone { parchment, pure, night }
 
+const Color _kMushafStopRed = Color(0xFFB3262F);
+
+// بداية كل حزب من الأحزاب الستين في ترتيب المصحف.
+const List<(int surah, int ayah)> _kHizbStarts = [
+  (1, 1), (2, 75), (2, 142), (2, 203), (2, 253),
+  (3, 1), (3, 75), (3, 153), (4, 12), (4, 75),
+  (4, 135), (5, 12), (5, 67), (6, 1), (6, 74),
+  (6, 141), (7, 47), (7, 142), (8, 1), (9, 1),
+  (9, 60), (9, 122), (10, 71), (11, 41), (12, 1),
+  (12, 101), (14, 1), (16, 1), (16, 90), (17, 50),
+  (18, 32), (19, 22), (20, 55), (21, 1), (22, 1),
+  (23, 1), (24, 21), (25, 21), (26, 111), (27, 82),
+  (28, 76), (29, 64), (31, 22), (33, 31), (34, 24),
+  (36, 28), (37, 145), (39, 32), (40, 41), (41, 47),
+  (43, 24), (46, 1), (48, 18), (51, 31), (55, 1),
+  (58, 1), (61, 1), (66, 1), (70, 19), (78, 1),
+];
+
 const List<(String slug, String name)> _kEveryAyahReciters = [
   ('Alafasy_128kbps', 'مشاري العفاسي'),
   ('Husary_128kbps', 'محمود خليل الحصري'),
@@ -77,7 +95,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final settings = services.settings;
     if (_toneOverride == null) {
       _toneOverride = switch (settings.readerToneDefault) {
-        'parchment' => _ReaderTone.parchment,
+        'parchment' => _ReaderTone.pure,
         'pure' => _ReaderTone.pure,
         'night' => _ReaderTone.night,
         _ => null,
@@ -150,51 +168,51 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Color _backgroundForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFFFFFFFF),
-        _ReaderTone.pure => const Color(0xFFFFFFFF),
-        _ReaderTone.night => const Color(0xFF000000),
+        _ReaderTone.parchment => const Color(0xFFFFFEFC),
+        _ReaderTone.pure => const Color(0xFFFFFEFC),
+        _ReaderTone.night => const Color(0xFF1B1B1B),
       };
 
   Color _inkForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF000000),
-        _ReaderTone.pure => const Color(0xFF000000),
-        _ReaderTone.night => const Color(0xFFFFFFFF),
+        _ReaderTone.parchment => const Color(0xFF1B1B1B),
+        _ReaderTone.pure => const Color(0xFF1B1B1B),
+        _ReaderTone.night => const Color(0xFFF1EFEB),
       };
 
   Color _mutedForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF595959),
-        _ReaderTone.pure => const Color(0xFF595959),
-        _ReaderTone.night => const Color(0xFFB3B3B3),
+        _ReaderTone.parchment => const Color(0xFF66615D),
+        _ReaderTone.pure => const Color(0xFF686868),
+        _ReaderTone.night => const Color(0xFFA7A7A7),
       };
 
   AppColors _monoColors(_ReaderTone tone) => tone == _ReaderTone.night
       ? const AppColors(
-          bg: Color(0xFF000000),
-          card: Color(0xFF111111),
-          text: Color(0xFFFFFFFF),
-          muted: Color(0xFFB3B3B3),
-          line: Color(0xFF2E2E2E),
-          main: Color(0xFFFFFFFF),
-          soft: Color(0xFF242424),
-          gold: Color(0xFFE0E0E0),
+          bg: Color(0xFF1B1B1B),
+          card: Color(0xFF252525),
+          text: Color(0xFFF1EFEB),
+          muted: Color(0xFFA7A7A7),
+          line: Color(0xFF3B3B3B),
+          main: Color(0xFFF1EFEB),
+          soft: Color(0xFF333333),
+          gold: Color(0xFFBEBEBE),
           isDark: true,
         )
       : const AppColors(
-          bg: Color(0xFFFFFFFF),
-          card: Color(0xFFF7F7F7),
-          text: Color(0xFF000000),
-          muted: Color(0xFF595959),
-          line: Color(0xFFDCDCDC),
-          main: Color(0xFF000000),
-          soft: Color(0xFFEAEAEA),
-          gold: Color(0xFF262626),
+          bg: Color(0xFFFFFEFC),
+          card: Color(0xFFFAF9F6),
+          text: Color(0xFF1B1B1B),
+          muted: Color(0xFF686868),
+          line: Color(0xFFE1DED8),
+          main: Color(0xFF1B1B1B),
+          soft: Color(0xFFF0EEE9),
+          gold: Color(0xFF777777),
           isDark: false,
         );
 
   Color _ornamentForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF1A1A1A),
-        _ReaderTone.pure => const Color(0xFF1A1A1A),
-        _ReaderTone.night => const Color(0xFFE0E0E0),
+        _ReaderTone.parchment => const Color(0xFF5D5852),
+        _ReaderTone.pure => const Color(0xFF5A5A5A),
+        _ReaderTone.night => const Color(0xFF929292),
       };
 
   String _arabicDigits(int value) {
@@ -204,6 +222,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final index = western.indexOf(digit);
       return index < 0 ? digit : eastern[index];
     }).join();
+  }
+
+  int _hizbForVerse(Verse? verse) {
+    if (verse == null) return 1;
+    for (var i = _kHizbStarts.length - 1; i >= 0; i--) {
+      final start = _kHizbStarts[i];
+      if (verse.surahId > start.surah ||
+          (verse.surahId == start.surah && verse.num >= start.ayah)) {
+        return i + 1;
+      }
+    }
+    return 1;
   }
 
   Verse? _nextVerse(AppServices services, Verse current) {
@@ -631,52 +661,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   /// Distinctive ornate double-bordered Mushaf page-number badge (Arabic digits ONLY).
+  /// Traditional Mushaf page number, aligned to the outer edge of each page.
   Widget _buildArabicPageBadge(
     int pageNumber,
     Color ink,
     Color ornament,
     Color accentMain,
-    bool isNight,
-  ) {
-    final bg = isNight
-        ? accentMain.withValues(alpha: 0.16)
-        : ornament.withValues(alpha: 0.11);
-    final outerBorder = ornament.withValues(alpha: 0.85);
-    return Container(
-      padding: const EdgeInsets.all(2.2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: outerBorder, width: 1.2),
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: ornament.withValues(alpha: 0.55),
-            width: 0.8,
-          ),
+    bool isNight, {
+    bool isKhatmaPage = false,
+  }) {
+    final frame = isKhatmaPage ? _kMushafStopRed : ornament;
+    final fill = isNight ? const Color(0xFF242424) : const Color(0xFFF8F7F4);
+    return SizedBox(
+      width: 108,
+      height: 34,
+      child: CustomPaint(
+        painter: _MushafPageNumberPainter(
+          color: frame.withValues(alpha: 0.92),
+          fill: fill.withValues(alpha: isNight ? 0.78 : 0.96),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.auto_awesome, size: 9, color: ornament),
-            const SizedBox(width: 8),
-            Text(
-              _arabicDigits(pageNumber),
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                color: ink.withValues(alpha: 0.92),
-                fontFamily: 'Tajawal',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-              ),
+        child: Center(
+          child: Text(
+            _arabicDigits(pageNumber),
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: isKhatmaPage ? _kMushafStopRed : ink.withValues(alpha: 0.94),
+              fontFamily: 'Tajawal',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.auto_awesome, size: 9, color: ornament),
-          ],
+          ),
         ),
       ),
     );
@@ -996,7 +1011,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             final bgColor = isPlayingAyah
                 ? accentGold.withValues(alpha: isNight ? 0.34 : 0.30)
                 : isMarkedStop
-                    ? accentGold.withValues(alpha: isNight ? 0.30 : 0.28)
+                    ? _kMushafStopRed.withValues(alpha: isNight ? 0.26 : 0.14)
                     : selected
                         ? accentMain.withValues(alpha: isNight ? 0.28 : 0.18)
                         : Colors.transparent;
@@ -1013,8 +1028,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   border: (isPlayingAyah || isMarkedStop)
                       ? Border(
                           bottom: BorderSide(
-                            color: accentGold.withValues(
-                                alpha: isPlayingAyah ? 0.92 : 0.78),
+                            color: isMarkedStop
+                                ? _kMushafStopRed.withValues(alpha: 0.94)
+                                : accentGold.withValues(
+                                    alpha: isPlayingAyah ? 0.92 : 0.78),
                             width: isPlayingAyah ? 1.8 : 1.5,
                           ),
                         )
@@ -1212,7 +1229,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          const SizedBox(height: 3),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1251,9 +1268,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     }
                     final vKey = '${v.surahId}:${v.num}';
                     final stopKey = services.cache.getStopHighlightKey();
+                    final isMarkedStop = stopKey == vKey;
                     final active = playingAyahKey == vKey ||
                         _searchHighlightKey == vKey ||
-                        stopKey == vKey;
+                        isMarkedStop;
                     widgets.add(
                       GestureDetector(
                         onTapUp: (details) =>
@@ -1263,9 +1281,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 3),
                           decoration: BoxDecoration(
-                            color: active
-                                ? colors.gold.withValues(alpha: 0.24)
-                                : Colors.transparent,
+                            color: isMarkedStop
+                                ? _kMushafStopRed.withValues(alpha: 0.14)
+                                : active
+                                    ? colors.gold.withValues(alpha: 0.18)
+                                    : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1288,14 +1308,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
-          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          const SizedBox(height: 3),
           const SizedBox(height: 7),
-          _buildArabicPageBadge(
-            pageNumber,
-            ink,
-            ornament,
-            colors.main,
-            tone == _ReaderTone.night,
+          Align(
+            alignment: pageNumber.isOdd
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: _buildArabicPageBadge(
+              pageNumber,
+              ink,
+              ornament,
+              colors.main,
+              tone == _ReaderTone.night,
+              isKhatmaPage: services.settings.khatmaPages.contains(pageNumber),
+            ),
           ),
         ],
       ),
@@ -1383,7 +1409,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       ),
                       Text(
-                        'الجزء ${page.juz}',
+                        'الجزء ${_arabicDigits(page.juz)}  •  الحزب ${_arabicDigits(_hizbForVerse(page.firstVerse))}',
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: muted,
@@ -1396,7 +1422,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+              const SizedBox(height: 3),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
@@ -1418,14 +1444,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
-              Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+              const SizedBox(height: 3),
               const SizedBox(height: 7),
-              _buildArabicPageBadge(
-                page.pageNumber,
-                ink,
-                ornament,
-                colors.main,
-                tone == _ReaderTone.night,
+              Align(
+                alignment: page.pageNumber.isOdd
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: _buildArabicPageBadge(
+                  page.pageNumber,
+                  ink,
+                  ornament,
+                  colors.main,
+                  tone == _ReaderTone.night,
+                  isKhatmaPage: services.settings.khatmaPages.contains(page.pageNumber),
+                ),
               ),
             ],
           ),
@@ -1466,8 +1498,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
                 child: PageView.builder(
                   controller: _controller,
-                  allowImplicitScrolling: false,
-                  physics: const PageScrollPhysics(),
+                  allowImplicitScrolling: true,
+                  dragStartBehavior: DragStartBehavior.down,
+                  physics: const BouncingScrollPhysics(
+                    parent: PageScrollPhysics(),
+                  ),
                   itemCount: 604,
                   onPageChanged: (index) {
                     final pageNumber = index + 1;
@@ -1687,7 +1722,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             services.settings.khatmaPages.contains(pageNum)
                                 ? Icons.verified_rounded
                                 : Icons.bookmark_border_rounded,
-                            color: colors.gold,
+                            color: services.settings.khatmaPages.contains(pageNum)
+                                ? _kMushafStopRed
+                                : colors.gold,
                           ),
                         ),
                       ),
@@ -1733,16 +1770,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         children: [
                           _toneDot(
                             _ReaderTone.pure,
-                            const Color(0xFFFFFFFF),
-                            'أبيض',
+                            const Color(0xFFFFFEFC),
+                            'نهاري',
                             tone,
                             colors,
                           ),
                           const SizedBox(width: 10),
                           _toneDot(
                             _ReaderTone.night,
-                            const Color(0xFF000000),
-                            'أسود',
+                            const Color(0xFF1B1B1B),
+                            'ليلي',
                             tone,
                             colors,
                           ),
@@ -1877,6 +1914,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _toneOverride = selectedTone);
+        final services = _services;
+        if (services != null) {
+          unawaited(services.settings.setReaderToneDefault(
+            selectedTone == _ReaderTone.night ? 'night' : 'pure',
+          ));
+        }
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -1916,6 +1959,65 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
+
+class _MushafPageNumberPainter extends CustomPainter {
+  final Color color;
+  final Color fill;
+  const _MushafPageNumberPainter({required this.color, required this.fill});
+
+  Path _frame(Size size, {double inset = 0}) {
+    final left = inset + 2.5;
+    final right = size.width - inset - 2.5;
+    final top = inset + 2.5;
+    final bottom = size.height - inset - 2.5;
+    final mid = (top + bottom) / 2;
+    final center = size.width / 2;
+    return Path()
+      ..moveTo(left + 8, mid)
+      ..cubicTo(left - 1, mid - 6, left + 1, top + 1, left + 13, top + 1)
+      ..quadraticBezierTo(center, top - 1, right - 13, top + 1)
+      ..cubicTo(right - 1, top + 1, right + 1, mid - 6, right - 8, mid)
+      ..cubicTo(right + 1, mid + 6, right - 1, bottom - 1, right - 13, bottom - 1)
+      ..quadraticBezierTo(center, bottom + 1, left + 13, bottom - 1)
+      ..cubicTo(left + 1, bottom - 1, left - 1, mid + 6, left + 8, mid)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outer = _frame(size);
+    canvas.drawPath(outer, Paint()..color = fill);
+    canvas.drawPath(outer, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0);
+    canvas.drawPath(_frame(size, inset: 2.2), Paint()
+      ..color = color.withValues(alpha: 0.58)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.55);
+    final mid = size.height / 2;
+    final flourish = Paint()
+      ..color = color.withValues(alpha: 0.82)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.75
+      ..strokeCap = StrokeCap.round;
+    for (final rightSide in [false, true]) {
+      final x = rightSide ? size.width - 9.0 : 9.0;
+      final direction = rightSide ? -1.0 : 1.0;
+      final curl = Path()
+        ..moveTo(x, mid - 5)
+        ..quadraticBezierTo(x + direction * 5, mid - 2, x, mid)
+        ..quadraticBezierTo(x + direction * 5, mid + 2, x, mid + 5);
+      canvas.drawPath(curl, flourish);
+      canvas.drawCircle(Offset(x + direction * 4, mid), 1.05,
+        Paint()..color = color.withValues(alpha: 0.9));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MushafPageNumberPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.fill != fill;
+}
 
 class _ToolbarArrowPainter extends CustomPainter {
   final Color color;

@@ -533,7 +533,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   Widget _buildWelcomeStep(AppColors c) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
       child: Column(
         children: [
           Container(
@@ -547,7 +547,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ),
               boxShadow: [
                 BoxShadow(
-                  color: TaaaBrand.darkAbyss.withValues(alpha: 0.42),
+                  color: TaaaBrand.darkAbyss.withValues(alpha: 0.32),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -556,38 +556,32 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             clipBehavior: Clip.antiAlias,
             child: Image.asset('assets/images/app_icon.png', fit: BoxFit.cover),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           Text(
             'أهلاً بك في طاعة',
             textAlign: TextAlign.center,
             style: AppTextStyles.screenTitle(c.text, size: 28),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'رفيقك اليومي للعبادة والسكينة',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.sectionHeading(c.gold, size: 16),
-          ),
-          const SizedBox(height: 24),
-          _featureRow(
-            c,
-            Icons.menu_book_rounded,
-            'المصحف الشريف بالأبيض والأسود',
-            'صفحة قراءة نقية عالية التباين بخط المدينة والتفسير الميسر بدون تشويش.',
-          ),
-          const SizedBox(height: 12),
-          _featureRow(
-            c,
-            Icons.access_time_filled_rounded,
-            'مواقيت دقيقة وأذكار يومية',
-            'حساب أوفلاين دقيق لمواقيت الصلاة، وأذكار الصباح والمساء، والختمة، والقبلة.',
-          ),
-          const SizedBox(height: 12),
-          _featureRow(
-            c,
-            Icons.explore_rounded,
-            'تجربة هادئة وسريعة',
-            'تصميم عربي متناسق بوضعين فاتح وداكن يعمل دون إنترنت في كل وقت.',
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            decoration: BoxDecoration(
+              color: c.card.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: c.line),
+            ),
+            child: Text(
+              'طاعة تطبيق إسلامي يجمع المصحف الشريف، ومواقيت الصلاة والأذان، والأذكار، والتلاوات، والقبلة، والختمة في مكان واحد. يمكنك متابعة قراءتك ووردك اليومي، والرجوع إلى موضعك، وضبط التطبيق بالطريقة التي تناسبك.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppFonts.body,
+                fontSize: 15,
+                height: 1.9,
+                fontWeight: FontWeight.w600,
+                color: c.text,
+              ),
+            ),
           ),
         ],
       ),
