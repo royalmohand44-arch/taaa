@@ -426,7 +426,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
     return AppPressScale(
-      scale: 0.96,
+      scale: 0.985,
       child: Material(
       color: Colors.transparent,
       borderRadius: radius,
@@ -450,7 +450,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: c.isDark ? 0.28 : 0.10),
-              blurRadius: 12,
+              blurRadius: 8,
               offset: const Offset(0, 5),
             ),
           ],
@@ -889,9 +889,9 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                           Row(
                             children: [
                               AnimatedScale(
-                                scale: done ? 1.06 : 1.0,
-                                duration: const Duration(milliseconds: 180),
-                                curve: Curves.easeOutBack,
+                                scale: done ? 1.025 : 1.0,
+                                duration: const Duration(milliseconds: 120),
+                                curve: Curves.easeOutCubic,
                                 child: LuxuryStatusBadge(
                                 label: done
                                     ? 'تم الذكر • $target / $target'
