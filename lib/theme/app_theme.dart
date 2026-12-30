@@ -109,7 +109,7 @@ abstract final class AppTextStyles {
   /// Splash app brand title (`طاعة`) — Primary Azahar Display.
   static TextStyle splashBrand(Color color) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: 44,
         fontWeight: FontWeight.w900,
         height: 1.24,
@@ -128,7 +128,7 @@ abstract final class AppTextStyles {
   /// Primary brand / main shell headers (`طاعة`, `المزيد`) — Azahar Display.
   static TextStyle brandTitle(Color color, {double size = 24}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.28,
@@ -138,7 +138,7 @@ abstract final class AppTextStyles {
   /// Primary screen & AppBar titles (Prayer, Quran, Adhkar, etc.) — Azahar Display.
   static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.30,

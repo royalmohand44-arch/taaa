@@ -706,8 +706,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final frame = isKhatmaPage ? _kMushafStopRed : ornament;
     final fill = isNight ? const Color(0xFF242424) : const Color(0xFFF8F7F4);
     return SizedBox(
-      width: 108,
-      height: 34,
+      width: 68,
+      height: 27,
       child: CustomPaint(
         painter: _MushafPageNumberPainter(
           color: frame.withValues(alpha: 0.92),
@@ -719,8 +719,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             textDirection: TextDirection.rtl,
             style: TextStyle(
               color: isKhatmaPage ? _kMushafStopRed : ink.withValues(alpha: 0.94),
-              fontFamily: 'Tajawal',
-              fontSize: 13.5,
+              fontFamily: AppFonts.body,
+              fontSize: 12.5,
               fontWeight: FontWeight.w800,
               height: 1.1,
             ),
@@ -1161,11 +1161,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
           flex: 100,
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
+              padding: EdgeInsets.zero,
               child: _buildGlyphLine(
                 line: line,
                 fontFamily: page.fontFamily,
-                availableWidth: max(1, maxWidth - 2),
+                availableWidth: max(1, maxWidth),
                 baseFontSize: baseFontSize,
                 ink: ink,
                 centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
@@ -1204,7 +1204,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final fontScale = services.settings.mushafFontScale;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, bottomInset + 12),
+      padding: EdgeInsets.fromLTRB(10, topInset + 6, 10, bottomInset + 8),
       child: Column(
         children: [
           Row(
@@ -1422,15 +1422,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
-            12,
-            topInset + 8,
-            12,
-            bottomInset + 12,
+            6,
+            topInset + 4,
+            6,
+            bottomInset + 8,
           ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Row(
@@ -1462,11 +1462,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              const SizedBox(height: 3),
+              const SizedBox(height: 5),
+              const SizedBox(height: 2),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
                   child: LayoutBuilder(
                     builder: (context, constraints) => _buildPageBody(
                       page: page,
@@ -1485,8 +1485,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 3),
-              const SizedBox(height: 7),
+              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Align(
                 alignment: page.pageNumber.isOdd
                     ? Alignment.centerRight
@@ -1861,7 +1861,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: colors.text,
-                                        fontFamily: 'Tajawal',
+                                        fontFamily: AppFonts.body,
                                       ),
                                       items: _kEveryAyahReciters
                                           .map(
@@ -2045,7 +2045,7 @@ class _MushafPageNumberPainter extends CustomPainter {
       ..strokeWidth = 0.75
       ..strokeCap = StrokeCap.round;
     for (final rightSide in [false, true]) {
-      final x = rightSide ? size.width - 9.0 : 9.0;
+      final x = rightSide ? size.width - 7.5 : 7.5;
       final direction = rightSide ? -1.0 : 1.0;
       final curl = Path()
         ..moveTo(x, mid - 5)
