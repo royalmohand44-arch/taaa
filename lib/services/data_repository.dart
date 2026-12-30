@@ -251,72 +251,7 @@ class DataRepository {
 
         content = content
             .replaceFirst(RegExp(r'^\s*\(\(+'), '')
-            .replaceFirst(RegExp(r'\)+\s*
-    final normalized = adhkarNorm(category);
-    if (normalized == adhkarNorm('أذكار بعد السلام من الصلاة')) {
-      return 'الأذكار بعد السلام من الصلاة';
-    }
-    if (normalized == adhkarNorm('أدعية قرآنية')) {
-      return 'أدعية من القرآن الكريم';
-    }
-    if (normalized == adhkarNorm('أذكار الاستيقاظ')) {
-      return 'أذكار الاستيقاظ من النوم';
-    }
-    return category.trim();
-  }
-
-  String _cleanApiAdhkarContent(String raw) {
-    var content = raw.replaceAll('\r\n', '\n').trim();
-    if (content.isEmpty || content.toLowerCase() == 'stop') return '';
-
-    // بعض أدعية القرآن في المصدر منشورة كسلاسل مقتبسة متداخلة.
-    // نستخرج نصوص الأدعية المقتبسة فقط ونتجاهل فواصل التنسيق التالفة.
-    if (content.contains(r"\n',") || content.contains("', '")) {
-      final quoted = RegExp(r'"([^"]+)"')
-          .allMatches(content)
-          .map((match) => match.group(1)?.trim() ?? '')
-          .where((part) => part.isNotEmpty && part.toLowerCase() != 'stop')
-          .toList();
-      if (quoted.isEmpty) return '';
-      content = quoted.join('\n\n');
-    }
-
-    return content
-        .replaceAll(RegExp(r'[\u0000-\u0008]'), '')
-        .trim();
-  }
-
-  Verse dailyVerse() {
-    if (allVerses.isEmpty) {
-      return const Verse(
-        id: 1,
-        surahId: 1,
-        surahName: 'الفاتحة',
-        text: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
-        page: 1,
-        juz: 1,
-        num: 1,
-      );
-    }
-    final now = DateTime.now();
-    final daySeed = now.year * 372 + now.month * 31 + now.day;
-    return allVerses[daySeed % allVerses.length];
-  }
-
-  Verse? verseByKey(String? key) {
-    if (key == null || key.trim().isEmpty) return null;
-    final parts = key.trim().split(':');
-    if (parts.length != 2) return null;
-    final sId = int.tryParse(parts[0]);
-    final vNum = int.tryParse(parts[1]);
-    if (sId == null || vNum == null) return null;
-    for (final v in allVerses) {
-      if (v.surahId == sId && v.num == vNum) return v;
-    }
-    return null;
-  }
-}
-), '')
+            .replaceFirst(RegExp(r'\)+\s*$'), '')
             .trim();
         if (content.isEmpty) continue;
 
@@ -325,8 +260,6 @@ class DataRepository {
           continue;
         }
 
-        // إذا كان النص الكامل أو نصه الأساسي موجودًا بالفعل في الصباح
-        // أو المساء، فلا ننشئ نسخة ثانية منه تحت باب مشترك.
         final baseText = content.split('[').first.trim();
         final normalizedBase = adhkarNorm(baseText);
         final alreadyCovered = morningAndEvening.any((item) {
@@ -359,7 +292,6 @@ class DataRepository {
       return const <HisnItem>[];
     }
   }
-
   String _canonicalApiChapter(String category) {
     final normalized = adhkarNorm(category);
     if (normalized == adhkarNorm('أذكار بعد السلام من الصلاة')) {
