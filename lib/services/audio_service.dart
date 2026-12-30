@@ -53,14 +53,18 @@ class AudioService extends ChangeNotifier {
       notifyListeners();
     });
 
-    _player.errorStream.listen((error) {
-      isPlaying = false;
-      isLoading = false;
-      playbackError =
-          'تعذر تشغيل البث المباشر. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
-      debugPrint('AudioService player error: $error');
-      notifyListeners();
-    });
+    _player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        isPlaying = false;
+        isLoading = false;
+        playbackError =
+            'تعذر تشغيل البث المباشر. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+        debugPrint('AudioService player error: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        notifyListeners();
+      },
+    );
     _player.processingStateStream.listen((state) {
       isLoading = state == ProcessingState.loading ||
           state == ProcessingState.buffering;
