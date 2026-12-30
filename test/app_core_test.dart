@@ -63,17 +63,17 @@ void main() {
     test('Formats countdown accurately', () {
       expect(
         PrayerService.formatCountdown(const Duration(hours: 2, minutes: 5, seconds: 9)),
-        '02:05:09',
+        '٠٢:٠٥:٠٩',
       );
       expect(
         PrayerService.formatCountdown(const Duration(seconds: -5)),
-        '00:00:00',
+        '٠٠:٠٠:٠٠',
       );
     });
 
     test('Formats morning/evening 12-hour times in Arabic', () {
-      expect(PrayerService.formatTime(DateTime(2026, 1, 1, 5, 12)), '05:12 ص');
-      expect(PrayerService.formatTime(DateTime(2026, 1, 1, 17, 30)), '05:30 م');
+      expect(PrayerService.formatTime(DateTime(2026, 1, 1, 5, 12)), '٠٥:١٢ ص');
+      expect(PrayerService.formatTime(DateTime(2026, 1, 1, 17, 30)), '٠٥:٣٠ م');
     });
   });
 
