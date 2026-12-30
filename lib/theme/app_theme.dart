@@ -86,13 +86,6 @@ abstract final class AppFonts {
   /// Always paired with fallback fonts for any missing glyphs/digits.
   static const String display = 'AzaharDisplay';
 
-  /// Thick geometric modern Arabic display font (5 weights: 400–900; Arabic
-  /// glyphs + Arabic-Indic digits; paired with `Thick Naskh Swash` fallback).
-  static const String bunyaad = 'Bunyaad';
-
-  /// Heritage Saudi Arabic display font (LGPL, full Arabic + Latin + digits).
-  static const String tasees = 'Tasees';
-
   /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
   static const String thmanyah = 'ThmanyahSerif';
 
