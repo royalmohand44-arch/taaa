@@ -385,7 +385,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           Text(
                             'جولة سريعة',
                             style: TextStyle(
-                              fontFamily: AppFonts.tasees,
+                              fontFamily: AppFonts.body,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: c.text,
@@ -499,7 +499,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                               ? 'التالي'
                                               : 'ابدأ استخدام طاعة',
                                           style: const TextStyle(
-                                            fontFamily: AppFonts.bunyaad,
+                                            fontFamily: AppFonts.body,
                                             fontFamilyFallback: [AppFonts.body],
                                             fontSize: 16.5,
                                             fontWeight: FontWeight.w800,
@@ -722,7 +722,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         ? 'جارٍ تحديد الموقع...'
                         : 'تحديد موقعي وضبط المواقيت تلقائياً',
                     style: const TextStyle(
-                      fontFamily: AppFonts.bunyaad,
+                      fontFamily: AppFonts.body,
                       fontFamilyFallback: [AppFonts.body],
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
@@ -832,7 +832,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                       p.name,
                                       maxLines: 1,
                                       style: TextStyle(
-                                        fontFamily: AppFonts.tasees,
+                                        fontFamily: AppFonts.body,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         color: c.gold,
