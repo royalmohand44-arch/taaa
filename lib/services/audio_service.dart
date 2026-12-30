@@ -20,6 +20,7 @@ class AudioService extends ChangeNotifier {
   bool isAzan = false;
   bool isPlaying = false;
   bool isLoading = false;
+  String? playbackError;
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
 
@@ -395,16 +396,32 @@ class AudioService extends ChangeNotifier {
     try {
       onAyahCompleted = null;
       playingAyahKey = null;
+      playbackError = null;
+      isLoading = true;
+      isPlaying = false;
       await _player.stop();
       currentId = id;
       currentTitle = title;
       currentSubtitle = subtitle;
       isAzan = false;
       notifyListeners();
-      await _player.setUrl(url);
+
+      // Radio streams commonly use ICY metadata; explicitly request it and
+      // provide a normal app user-agent for hosts that filter empty clients.
+      await _player.setUrl(
+        url,
+        headers: const {
+          'Icy-MetaData': '1',
+          'User-Agent': 'TaaaApp/1.0',
+        },
+      );
       await _player.play();
-    } catch (_) {
+    } catch (error, stackTrace) {
       isPlaying = false;
+      isLoading = false;
+      playbackError = 'تعذر تشغيل البث المباشر. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+      debugPrint('AudioService.playStream failed ($url): $error');
+      debugPrintStack(stackTrace: stackTrace);
       notifyListeners();
     }
   }
@@ -456,6 +473,8 @@ class AudioService extends ChangeNotifier {
     currentId = null;
     currentTitle = null;
     currentSubtitle = null;
+    playbackError = null;
+    isLoading = false;
     isAzan = false;
     position = Duration.zero;
     duration = Duration.zero;
