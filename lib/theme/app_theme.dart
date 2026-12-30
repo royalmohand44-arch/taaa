@@ -647,14 +647,14 @@ class _SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
   ) {
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeOutQuart,
       reverseCurve: Curves.easeInCubic,
     );
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(-0.04, 0),
+          begin: const Offset(-0.018, 0),
           end: Offset.zero,
         ).animate(curved),
         child: child,
