@@ -55,7 +55,7 @@ class _QuranScreenState extends State<QuranScreen> {
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
-            hintText: 'أدخل رقم الصفحة (${arNum(1)} - ${arNum(604)})',
+            hintText: 'أدخل رقم الصفحة (١ - ٦٠٤)',
             prefixIcon: Icon(Icons.menu_book_rounded),
           ),
           onSubmitted: (v) {

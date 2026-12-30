@@ -50,6 +50,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   late final ValueNotifier<int> _currentPageNotifier;
 
   final Map<int, Future<Qcf4MushafPage>> _pageFutures = {};
+  // Phase 22: per-page "display" futures raced against a short timeout so
+  // the readable offline fallback appears immediately instead of after a
+  // long network timeout when the user has no internet.
+  final Map<int, Future<Qcf4MushafPage?>> _displayFutures = {};
   Timer? _savePageTimer;
   int? _pendingSavePage;
   int _pendingPagesRead = 0;
