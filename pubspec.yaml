@@ -97,16 +97,10 @@ flutter:
     - assets/images/hadith_library.webp
 
   fonts:
-    - family: Tajawal
+    - family: ThickNaskhSwash
       fonts:
-        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/alfont_com_Thick-Naskh-Swash.otf.ttf
           weight: 400
-        - asset: assets/fonts/Tajawal-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Tajawal-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Tajawal-ExtraBold.ttf
-          weight: 800
     - family: UthmanicHafs
       fonts:
         - asset: assets/fonts/UthmanicHafs.otf
