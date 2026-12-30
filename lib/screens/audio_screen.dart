@@ -565,9 +565,19 @@ class _AudioScreenState extends State<AudioScreen> {
                               title: Text(r.name,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700)),
-                              subtitle: Text(playingThis
-                                  ? 'قيد البث المباشر'
-                                  : 'بث مباشر على مدار الساعة'),
+                              subtitle: Text(
+                                audio.currentId == 'radio:${r.id}' &&
+                                        audio.playbackError != null
+                                    ? audio.playbackError!
+                                    : playingThis
+                                        ? 'قيد البث المباشر'
+                                        : audio.currentId == 'radio:${r.id}' &&
+                                                audio.isLoading
+                                            ? 'جارٍ الاتصال بالبث...'
+                                            : 'بث مباشر على مدار الساعة',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               onTap: () {
                                 if (playingThis) {
                                   audio.stop();
