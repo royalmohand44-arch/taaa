@@ -11,8 +11,8 @@ class AppSmoothRoute<T> extends PageRouteBuilder<T> {
     super.fullscreenDialog,
     super.maintainState,
   }) : super(
-          transitionDuration: const Duration(milliseconds: 270),
-          reverseTransitionDuration: const Duration(milliseconds: 210),
+          transitionDuration: const Duration(milliseconds: 190),
+          reverseTransitionDuration: const Duration(milliseconds: 160),
           pageBuilder: (context, animation, secondaryAnimation) => page,
           transitionsBuilder:
               (context, animation, secondaryAnimation, child) {
@@ -22,10 +22,10 @@ class AppSmoothRoute<T> extends PageRouteBuilder<T> {
               reverseCurve: Curves.easeInCubic,
             );
             return FadeTransition(
-              opacity: Tween<double>(begin: 0.35, end: 1.0).animate(curved),
+              opacity: Tween<double>(begin: 0.72, end: 1.0).animate(curved),
               child: SlideTransition(
                 position: Tween<Offset>(
-                  begin: const Offset(0, 0.035),
+                  begin: const Offset(0, 0.018),
                   end: Offset.zero,
                 ).animate(curved),
                 child: child,
@@ -46,8 +46,8 @@ class AppPressScale extends StatefulWidget {
   const AppPressScale({
     super.key,
     required this.child,
-    this.scale = 0.97,
-    this.duration = const Duration(milliseconds: 140),
+    this.scale = 0.985,
+    this.duration = const Duration(milliseconds: 105),
   });
 
   @override
@@ -90,11 +90,11 @@ class AppEntrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (index > 14) return child;
+    if (index > 7) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       curve: Curves.easeOutCubic,
-      duration: Duration(milliseconds: 240 + index * 35),
+      duration: Duration(milliseconds: 165 + index * 12),
       builder: (context, t, child) {
         final clamped = t.clamp(0.0, 1.0);
         return Opacity(
