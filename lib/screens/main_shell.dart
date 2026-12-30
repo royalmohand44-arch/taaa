@@ -27,30 +27,22 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell>
-    with SingleTickerProviderStateMixin {
+class _MainShellState extends State<MainShell> {
   static const String _tourDoneKey = 'taaa_spotlight_tour_done_v1';
 
   int _index = 0;
   bool _checkedPendingAdhan = false;
   bool _showTour = false;
   final List<GlobalKey> _navKeys = List.generate(5, (_) => GlobalKey());
-  late final AnimationController _tabFade;
 
   @override
   void initState() {
     super.initState();
-    _tabFade = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 145),
-      value: 1.0,
-    );
     MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
   }
 
   @override
   void dispose() {
-    _tabFade.dispose();
     MainShell.replayTourTrigger.removeListener(_onReplayTourRequested);
     super.dispose();
   }
