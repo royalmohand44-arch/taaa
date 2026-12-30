@@ -162,10 +162,10 @@ class SettingsScreen extends StatelessWidget {
                     decoration:
                         const InputDecoration(labelText: 'مدة خطة الختمة'),
                     items: const [
-                      DropdownMenuItem(value: 10, child: Text('${arNum(10)} أيام')),
-                      DropdownMenuItem(value: 15, child: Text('${arNum(15)} يوماً')),
-                      DropdownMenuItem(value: 30, child: Text('${arNum(30)} يوماً (شهر)')),
-                      DropdownMenuItem(value: 60, child: Text('${arNum(60)} يوماً (شهران)')),
+                      DropdownMenuItem(value: 10, child: Text('١٠ أيام')),
+                      DropdownMenuItem(value: 15, child: Text('١٥ يوماً')),
+                      DropdownMenuItem(value: 30, child: Text('٣٠ يوماً (شهر)')),
+                      DropdownMenuItem(value: 60, child: Text('٦٠ يوماً (شهران)')),
                     ],
                     onChanged: (v) {
                       if (v != null) settings.setKhatmaDays(v);
@@ -282,9 +282,9 @@ class SettingsScreen extends StatelessWidget {
                         const InputDecoration(labelText: 'تذكير قبل الأذان'),
                     items: const [
                       DropdownMenuItem(value: 0, child: Text('بدون تذكير')),
-                      DropdownMenuItem(value: 5, child: Text('قبل ${arNum(5)} دقائق')),
-                      DropdownMenuItem(value: 10, child: Text('قبل ${arNum(10)} دقائق')),
-                      DropdownMenuItem(value: 15, child: Text('قبل ${arNum(15)} دقيقة')),
+                      DropdownMenuItem(value: 5, child: Text('قبل ٥ دقائق')),
+                      DropdownMenuItem(value: 10, child: Text('قبل ١٠ دقائق')),
+                      DropdownMenuItem(value: 15, child: Text('قبل ١٥ دقيقة')),
                     ],
                     onChanged: (v) async {
                       if (v == null) return;
