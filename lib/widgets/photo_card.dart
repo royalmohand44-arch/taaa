@@ -41,11 +41,8 @@ class TaaaPhotoFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.appColors;
     final palette = colors ??
-        (c.isDark
-            ? const [Color(0xFF282A30), Color(0xFF212328)]
-            : const [Color(0xFF282A30), Color(0xFF212328)]);
+        const [TaaaBrand.royalBurgundy, TaaaBrand.darkWine];
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -58,7 +55,7 @@ class TaaaPhotoFallback extends StatelessWidget {
         child: Icon(
           icon,
           size: iconSize,
-          color: const Color(0xFFEFC87B).withValues(alpha: 0.9),
+          color: TaaaBrand.dustyRose.withValues(alpha: 0.92),
         ),
       ),
     );
@@ -125,12 +122,12 @@ class TaaaPhotoThumb extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: c.isDark
                         ? [
-                            Colors.black.withValues(alpha: 0.08),
-                            const Color(0xFF212328).withValues(alpha: 0.30),
+                            TaaaBrand.darkWine.withValues(alpha: 0.14),
+                            TaaaBrand.darkWine.withValues(alpha: 0.48),
                           ]
                         : [
                             Colors.transparent,
-                            const Color(0xFF282A30).withValues(alpha: 0.16),
+                            TaaaBrand.darkWine.withValues(alpha: 0.28),
                           ],
                   ),
                 ),

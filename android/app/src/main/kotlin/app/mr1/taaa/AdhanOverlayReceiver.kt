@@ -21,16 +21,15 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * Single authoritative receiver at exact prayer timestamps when the native
- * full-screen overlay is active:
+ * Single authoritative receiver for Android prayer alarms:
  * - Persists scheduled overlay alarms (without touching flutter_local_notifications)
  *   in SharedPreferences so BOOT_COMPLETED / MY_PACKAGE_REPLACED can reschedule
- *   future alarms cleanly while respecting timezone & overlay permission state.
+ *   future alarms cleanly while respecting timezone changes.
  * - Deduplicates repeated broadcasts and prevents duplicate AlarmManager entries.
  * - When "Display over other apps" is granted: cancels competing exact-prayer
  *   notifications only (999, 1000..1099, 2000..2099 — never pre-prayer 3000+ or
  *   fasting 4000+) and launches [AdhanOverlayService] exclusively.
- * - When overlay permission is NOT granted at fire time (e.g. revoked after
+ * - When overlay permission is NOT granted at fire time:
  *   scheduling): posts a single fallback notification using a deterministic
  *   (epochDay, prayerIndex) ID and strictly respects [EXTRA_PLAY_SOUND] by
  *   routing muted alerts to the silent channel.
@@ -104,6 +103,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
         ) {
             cancelPendingIntentsOnly(context)
             val now = System.currentTimeMillis()
+
             val seenKeys = mutableSetOf<String>()
             val cleaned = mutableListOf<PersistedAlarm>()
             for (item in items) {
@@ -134,20 +134,18 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             }
 
             cleaned.sortBy { it.timestampMs }
-            val futureInventory = cleaned
 
             val tz = TimeZone.getDefault()
-            val json = serializeAlarms(futureInventory)
+            val json = serializeAlarms(cleaned)
             prefs(context).edit()
                 .putBoolean(KEY_ALERTS_ENABLED, true)
-                .putBoolean(KEY_OVERLAY_ACTIVE, futureInventory.isNotEmpty())
+                .putBoolean(KEY_OVERLAY_ACTIVE, cleaned.isNotEmpty())
                 .putString(KEY_ALARMS_JSON, json)
                 .putString(KEY_TZ_ID, tz.id)
                 .putInt(KEY_TZ_OFFSET_MS, tz.getOffset(now))
                 .apply()
 
-            if (futureInventory.isEmpty()) return
-            registerAlarms(context, futureInventory.take(MAX_ALARMS))
+            if (cleaned.isNotEmpty()) registerAlarms(context, cleaned)
         }
 
         /**
@@ -274,7 +272,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 .putString(KEY_ALARMS_JSON, serializeAlarms(future))
                 .apply()
 
-            registerAlarms(context, future.take(MAX_ALARMS))
+            registerAlarms(context, future)
         }
 
         private fun serializeAlarms(alarms: List<PersistedAlarm>): String {
@@ -367,40 +365,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             for (id in 2000..2099) nm.cancel(id)
         }
 
-        private fun postFallbackNotification(
-            context: Context,
-            prayerName: String,
-            epochDay: Long,
-            prayerIndex: Int,
-            playSound: Boolean
-        ) {
-            val channelId = ensureFallbackChannel(context, playSound)
-            val notificationId = prayerNotificationId(epochDay, prayerIndex)
-            val launch = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra("open_adhan", true)
-                putExtra("prayer_name", prayerName)
-                putExtra("prayer_index", prayerIndex)
-            }
-            val pending = PendingIntent.getActivity(
-                context,
-                notificationId,
-                launch,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val builder = NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("حان وقت صلاة $prayerName")
-                .setContentText("حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ")
-                .setContentIntent(pending)
-                .setPriority(if (playSound) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setAutoCancel(true)
-            if (!playSound) builder.setSilent(true).setSound(null)
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(notificationId, builder.build())
-        }
-
         private fun ensureFallbackChannel(context: Context, playSound: Boolean): String {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channelId = if (playSound) FALLBACK_SOUND_CHANNEL_ID else FALLBACK_SILENT_CHANNEL_ID
@@ -456,15 +420,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 reschedulePersistedAlarms(context, isTimezoneChanged = false)
                 return
             }
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
-                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    alarmManager.canScheduleExactAlarms()
-                ) {
-                    reschedulePersistedAlarms(context, isTimezoneChanged = false)
-                }
-                return
-            }
         }
 
         val now = System.currentTimeMillis()
@@ -482,6 +437,43 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
 
         // Ignore duplicate broadcasts for the same prayer within 90 seconds
         if (shouldSuppressDuplicateFire(context, epochDay, prayerIndex, now)) {
+            return
+        }
+
+        if (!canDrawOverlays(context)) {
+            // Safety net when overlay permission was revoked after overlay alarms were scheduled:
+            // emit ONE notification with deterministic ID and strictly respect playSound.
+            val channelId = ensureFallbackChannel(context, playSound)
+            val notifId = prayerNotificationId(epochDay, prayerIndex)
+
+            val openApp = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra("open_adhan", true)
+                putExtra("prayer_name", prayerName)
+                putExtra("prayer_index", prayerIndex)
+            }
+            val pi = PendingIntent.getActivity(
+                context,
+                notifId,
+                openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val builder = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("حان وقت صلاة $prayerName")
+                .setContentText("حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ")
+                .setContentIntent(pi)
+                .setPriority(if (playSound) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setAutoCancel(true)
+
+            if (!playSound) {
+                builder.setSilent(true).setSound(null)
+            }
+
+            nm.cancel(notifId)
+            nm.notify(notifId, builder.build())
             reschedulePersistedAlarms(context, isTimezoneChanged = false)
             return
         }
@@ -496,12 +488,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val isLockedOrOff = km.isKeyguardLocked || !pm.isInteractive
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val canUseFullScreenIntent =
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-                notificationManager.canUseFullScreenIntent()
-
-        if (isLockedOrOff && canUseFullScreenIntent) {
+        if (isLockedOrOff) {
             try {
                 @Suppress("DEPRECATION")
                 val wl = pm.newWakeLock(
@@ -546,20 +533,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 .setFullScreenIntent(fullScreenPi, true)
                 .build()
             nm.notify(AdhanActivity.LOCKSCREEN_NOTIF_ID, notif)
-            reschedulePersistedAlarms(context, isTimezoneChanged = false)
-            return
-        }
-
-        // If Android denied exact-alarm access, an inexact receiver should not
-        // attempt to launch a background foreground-service. Fall back to a
-        // normal audible notification instead.
-        val canScheduleExactAlarms =
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-                    .canScheduleExactAlarms()
-        if (!canScheduleExactAlarms) {
-            postFallbackNotification(context, prayerName, epochDay, prayerIndex, playSound)
-            reschedulePersistedAlarms(context, isTimezoneChanged = false)
             return
         }
 
@@ -578,9 +551,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             } else {
                 context.startService(serviceIntent)
             }
-        } catch (_: Exception) {
-            postFallbackNotification(context, prayerName, epochDay, prayerIndex, playSound)
-        }
-        reschedulePersistedAlarms(context, isTimezoneChanged = false)
+        } catch (_: Exception) {}
     }
 }

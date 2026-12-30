@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../data/quran_calligraphy.dart';
 import '../theme/app_theme.dart';
@@ -81,7 +82,7 @@ class _QuranScreenState extends State<QuranScreen> {
     ctrl.dispose();
     if (page != null && context.mounted) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
+        AppSmoothRoute(page: ReaderScreen(initialPage: page)),
       );
     }
   }
@@ -98,6 +99,8 @@ class _QuranScreenState extends State<QuranScreen> {
         final topPad = systemTopInset(context) + 12;
         final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
         final lastPage = services.settings.lastPage;
+        final stopKey = services.cache.getStopHighlightKey();
+        final stopVerse = services.repo.verseByKey(stopKey);
         final normQuery = _normalizeArabic(_query);
 
         final filteredSurahs = services.repo.surahs.where((s) {
@@ -124,11 +127,7 @@ class _QuranScreenState extends State<QuranScreen> {
                       children: [
                         Text(
                           'القرآن الكريم',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
+                          style: AppTextStyles.screenTitle(c.text, size: 22),
                         ),
                         const Spacer(),
                         IconButton.outlined(
@@ -143,8 +142,8 @@ class _QuranScreenState extends State<QuranScreen> {
                         const SizedBox(width: 6),
                         FilledButton.tonalIcon(
                           onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ReaderScreen(initialPage: lastPage),
+                            AppSmoothRoute(
+                              page: ReaderScreen(initialPage: lastPage),
                             ),
                           ),
                           icon: const Icon(Icons.bookmark_rounded, size: 16),
@@ -158,8 +157,8 @@ class _QuranScreenState extends State<QuranScreen> {
                     InkWell(
                       borderRadius: BorderRadius.circular(18),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReaderScreen(initialPage: lastPage),
+                        AppSmoothRoute(
+                          page: ReaderScreen(initialPage: lastPage),
                         ),
                       ),
                       child: TaaaPhotoBackdrop(
@@ -171,12 +170,12 @@ class _QuranScreenState extends State<QuranScreen> {
                             horizontal: 16, vertical: 14),
                         scrimColors: c.isDark
                             ? [
-                                const Color(0xFF282A30).withValues(alpha: 0.72),
-                                const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                                const Color(0xFF6E1B2E).withValues(alpha: 0.72),
+                                const Color(0xFF2E0D16).withValues(alpha: 0.88),
                               ]
                             : [
-                                const Color(0xFF282A30).withValues(alpha: 0.62),
-                                const Color(0xFF212328).withValues(alpha: 0.84),
+                                const Color(0xFF6E1B2E).withValues(alpha: 0.62),
+                                const Color(0xFF2E0D16).withValues(alpha: 0.84),
                               ],
                         child: Row(
                           children: [
@@ -217,12 +216,139 @@ class _QuranScreenState extends State<QuranScreen> {
                               child: Text(
                                 'ص $lastPage',
                                 style: const TextStyle(
-                                  color: Color(0xFFEFC87B),
+                                  color: Color(0xFFEADCD9),
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12.5,
                                 ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Dedicated "Go to Stop Mark / الفاصل" card
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        if (stopVerse == null) {
+                          Navigator.of(context)
+                              .push(
+                                AppSmoothRoute(
+                                  page:
+                                      ReaderScreen(initialPage: lastPage),
+                                ),
+                              )
+                              .then((_) {
+                            if (mounted) setState(() {});
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'انقر على أي آية داخل المصحف واختر «فاصل» لحفظ مكان وقوفك',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.of(context)
+                            .push(
+                              AppSmoothRoute(
+                                page: ReaderScreen(
+                                  initialPage: stopVerse.page,
+                                  initialHighlightKey: stopKey,
+                                ),
+                              ),
+                            )
+                            .then((_) {
+                          if (mounted) setState(() {});
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 11),
+                        decoration: BoxDecoration(
+                          color: c.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: stopVerse != null
+                                ? c.gold.withValues(alpha: 0.55)
+                                : c.line,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: stopVerse != null
+                                    ? c.gold.withValues(alpha: 0.16)
+                                    : c.soft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                stopVerse != null
+                                    ? Icons.push_pin_rounded
+                                    : Icons.push_pin_outlined,
+                                color: stopVerse != null ? c.gold : c.muted,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    stopVerse != null
+                                        ? 'الذهاب إلى الفاصل'
+                                        : 'لا يوجد فاصل حالياً',
+                                    style: TextStyle(
+                                      fontSize: 13.8,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.text,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    stopVerse != null
+                                        ? 'سورة ${stopVerse.surahName} • آية ${stopVerse.num} • صفحة ${stopVerse.page}'
+                                        : 'انقر على أي آية في المصحف ثم اختر «فاصل»',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.8,
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (stopVerse != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: c.gold.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'انتقال',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.gold,
+                                  ),
+                                ),
+                              )
+                            else
+                              Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 14,
+                                color: c.muted,
+                              ),
                           ],
                         ),
                       ),
@@ -333,8 +459,8 @@ class _QuranScreenState extends State<QuranScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
+                                AppSmoothRoute(
+                                  page:
                                       ReaderScreen(initialPage: s.startPage),
                                 ),
                               ),
@@ -423,8 +549,8 @@ class _QuranScreenState extends State<QuranScreen> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
+                          AppSmoothRoute(
+                            page:
                                 ReaderScreen(initialPage: startPage),
                           ),
                         ),
@@ -538,8 +664,8 @@ class _QuranScreenState extends State<QuranScreen> {
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ReaderScreen(
+                AppSmoothRoute(
+                  page: ReaderScreen(
                     initialPage: v.page,
                     initialHighlightKey: '${v.surahId}:${v.num}',
                   ),

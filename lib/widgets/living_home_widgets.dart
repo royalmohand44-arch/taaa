@@ -82,7 +82,7 @@ class _AtmospherePainter extends CustomPainter {
     final starPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9
-      ..color = const Color(0xFFEFC87B).withValues(alpha: isNight ? 0.14 : 0.10);
+      ..color = const Color(0xFFC08552).withValues(alpha: isNight ? 0.14 : 0.10);
     final s = starRadius * 0.72;
     canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: s, height: s), starPaint);
     canvas.rotate(math.pi / 4);
@@ -97,7 +97,7 @@ class _AtmospherePainter extends CustomPainter {
         moonCenter,
         24 * pulse,
         Paint()
-          ..color = const Color(0xFFEFC87B).withValues(alpha: 0.13)
+          ..color = const Color(0xFFC08552).withValues(alpha: 0.13)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
       );
       final moonPath = Path()
@@ -111,7 +111,7 @@ class _AtmospherePainter extends CustomPainter {
         );
       canvas.drawPath(
         Path.combine(PathOperation.difference, moonPath, cutout),
-        Paint()..color = const Color(0xFFF6DCA0).withValues(alpha: 0.78),
+        Paint()..color = const Color(0xFFD9A273).withValues(alpha: 0.78),
       );
     }
 
@@ -129,8 +129,8 @@ class _AtmospherePainter extends CustomPainter {
       final radius = isNight ? (1.1 + (i % 3) * 0.55) : (1.5 + (i % 3) * 0.75);
 
       final color = isSunset
-          ? const Color(0xFFFFC978)
-          : (isNight ? const Color(0xFFFFF2CF) : const Color(0xFFEFC87B));
+          ? const Color(0xFFC08552)
+          : (isNight ? const Color(0xFFEADCD9) : const Color(0xFFC08552));
 
       canvas.drawCircle(
         Offset(baseX + driftX, (baseY + driftY).clamp(6.0, size.height - 6.0)),
@@ -233,8 +233,8 @@ class _CelestialArcPainter extends CustomPainter {
         ..strokeWidth = 2.4
         ..strokeCap = StrokeCap.round
         ..color = isDay
-            ? const Color(0xFFEFC87B)
-            : const Color(0xFFE2E4E9),
+            ? const Color(0xFFC08552)
+            : const Color(0xFFE1D0CC),
     );
 
     // Horizon endpoints
@@ -244,7 +244,7 @@ class _CelestialArcPainter extends CustomPainter {
 
     // Live sun / moon glowing orb
     final orb = pointAt(progress);
-    final orbColor = isDay ? const Color(0xFFFFD87A) : const Color(0xFFF0F1F4);
+    final orbColor = isDay ? const Color(0xFFD9A273) : const Color(0xFFF5ECEA);
     canvas.drawCircle(
       orb,
       10,
@@ -549,7 +549,7 @@ class _LivingSheenCardState extends State<LivingSheenCard>
                         end: Alignment(x + 0.5, 0.6),
                         colors: [
                           Colors.transparent,
-                          const Color(0xFFEFC87B).withValues(alpha: 0.14),
+                          const Color(0xFFC08552).withValues(alpha: 0.14),
                           Colors.transparent,
                         ],
                       ),

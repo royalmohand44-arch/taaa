@@ -1,0 +1,221 @@
+name: Build iOS IPA (Unsigned - macOS)
+
+# Builds an unsigned iOS .ipa package for sideloading (AltStore / Sideloadly)
+# or re-signing with an Apple Developer certificate / TestFlight.
+# Preserves custom ios/Runner/Info.plist, AppDelegate.swift, and azan.caf.
+on:
+  push:
+    branches:
+      - arena/29933f91-repo
+    paths:
+      - .github/workflows/ios-ipa-release.yml
+      - ios/**
+  workflow_dispatch:
+    inputs:
+      ios_min_version:
+        description: "Minimum iOS deployment target"
+        required: false
+        default: "15.0"
+      attach_to_release:
+        description: "Attach MR1-TAAA-unsigned.ipa to an existing GitHub Release tag (leave blank to upload artifact only)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-ipa-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    env:
+      BUNDLE_ID: "app.mr1.taaa"
+      APP_NAME: "taaa"
+      IOS_MIN_VERSION: ${{ inputs.ios_min_version || '15.0' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show environment versions
+        run: |
+          flutter --version
+          xcodebuild -version
+          pod --version
+
+      - name: Bootstrap missing iOS Xcode project files (preserve custom Runner files)
+        run: |
+          set -euo pipefail
+          if [ ! -f "ios/Runner.xcodeproj/project.pbxproj" ]; then
+            TMP_DIR="$(mktemp -d)"
+            flutter create --platforms=ios --org app.mr1 --project-name "$APP_NAME" "$TMP_DIR/taaa_ios"
+            # Preserve custom Info.plist, AppDelegate.swift, and azan.caf
+            rsync -a --ignore-existing "$TMP_DIR/taaa_ios/ios/" "ios/"
+            rm -rf "$TMP_DIR"
+          fi
+          ls -la ios/Runner/
+
+      - name: Install xcodeproj gem if missing & bundle azan.caf + build settings
+        run: |
+          set -euo pipefail
+          test -f "ios/Runner/azan.caf"
+          afinfo "ios/Runner/azan.caf"
+          if ! ruby -e "require 'xcodeproj'" 2>/dev/null; then
+            sudo gem install xcodeproj --no-document
+          fi
+          ruby -e "
+            require 'xcodeproj'
+            project = Xcodeproj::Project.open('ios/Runner.xcodeproj')
+            target = project.targets.find { |t| t.name == 'Runner' }
+            raise 'Runner target not found' unless target
+            group = project.main_group.find_subpath('Runner', true)
+            existing = group.files.find { |f| f.path == 'azan.caf' }
+            file_ref = existing || group.new_file('azan.caf')
+            unless target.resources_build_phase.files_references.include?(file_ref)
+              target.resources_build_phase.add_file_reference(file_ref)
+            end
+            project.build_configurations.each do |c|
+              c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = ENV['IOS_MIN_VERSION']
+            end
+            target.build_configurations.each do |c|
+              c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = ENV['IOS_MIN_VERSION']
+              c.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = ENV['BUNDLE_ID']
+              c.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+              c.build_settings['CODE_SIGNING_REQUIRED'] = 'NO'
+            end
+            project.save
+            puts 'Configured azan.caf, bundle ID, deployment target, and unsigned settings.'
+          "
+
+      - name: Generate iOS AppIcon set from assets/images/app_icon.png
+        run: |
+          set -euo pipefail
+          ICON_SRC="assets/images/app_icon.png"
+          ICON_DIR="ios/Runner/Assets.xcassets/AppIcon.appiconset"
+          if [ -f "$ICON_SRC" ] && [ -f "$ICON_DIR/Contents.json" ]; then
+            python3 - <<'PY'
+          import json, os, subprocess
+          src = "assets/images/app_icon.png"
+          icon_dir = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+          flat_src = "/tmp/app_icon_opaque.png"
+          # Ensure opaque RGB PNG (iOS rejects alpha channel in 1024x1024 App Store icons)
+          subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "100", src, "--out", "/tmp/app_icon_tmp.jpg"], check=True, stdout=subprocess.DEVNULL)
+          subprocess.run(["sips", "-s", "format", "png", "/tmp/app_icon_tmp.jpg", "--out", flat_src], check=True, stdout=subprocess.DEVNULL)
+          with open(os.path.join(icon_dir, "Contents.json"), "r", encoding="utf-8") as f:
+              data = json.load(f)
+          for img in data.get("images", []):
+              fname = img.get("filename")
+              size_str = img.get("size", "")
+              scale_str = img.get("scale", "1x")
+              if not fname or "x" not in size_str:
+                  continue
+              base = float(size_str.split("x")[0])
+              scale = float(scale_str.replace("x", ""))
+              px = max(1, int(round(base * scale)))
+              out_path = os.path.join(icon_dir, fname)
+              subprocess.run(["sips", "-z", str(px), str(px), flat_src, "--out", out_path], check=True, stdout=subprocess.DEVNULL)
+          print("Generated opaque iOS AppIcon sizes.")
+          PY
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Configure iOS Podfile & minimum deployment target
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --config-only
+          if [ -f "ios/Flutter/AppFrameworkInfo.plist" ]; then
+            /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion $IOS_MIN_VERSION" ios/Flutter/AppFrameworkInfo.plist || true
+          fi
+          if [ -f "ios/Podfile" ]; then
+            python3 - <<'PY'
+          import os, re
+          min_ver = os.environ.get("IOS_MIN_VERSION", "15.0")
+          path = "ios/Podfile"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+          content = re.sub(
+              r"^#?\s*platform\s+:ios,\s*['\"][0-9.]+['\"]",
+              f"platform :ios, '{min_ver}'",
+              content,
+              count=1,
+              flags=re.MULTILINE,
+          )
+          snippet = f"""
+            installer.pods_project.targets.each do |target|
+              target.build_configurations.each do |config|
+                config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '{min_ver}'
+                config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+              end
+            end
+          """
+          if "IPHONEOS_DEPLOYMENT_TARGET" not in content:
+              content = re.sub(
+                  r"(post_install\s+do\s+\|installer\|)",
+                  r"\1\n" + snippet,
+                  content,
+                  count=1,
+              )
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          print(f"Updated ios/Podfile for iOS {min_ver}.")
+          PY
+            (cd ios && pod install --repo-update)
+          fi
+
+      - name: Build Flutter iOS (Release - no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA & verify azan.caf
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/azan.caf"
+          ls -lh "$APP_PATH/azan.caf"
+          mkdir -p build/ios/ipa/Payload
+          cp -R "$APP_PATH" build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r -q MR1-TAAA-unsigned.ipa Payload)
+          rm -rf build/ios/ipa/Payload
+          shasum -a 256 build/ios/ipa/MR1-TAAA-unsigned.ipa > build/ios/ipa/MR1-TAAA-unsigned.ipa.sha256
+          ls -lh build/ios/ipa/
+          cat build/ios/ipa/MR1-TAAA-unsigned.ipa.sha256
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR1-TAAA-iOS-Unsigned-IPA
+          path: |
+            build/ios/ipa/MR1-TAAA-unsigned.ipa
+            build/ios/ipa/MR1-TAAA-unsigned.ipa.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach IPA to GitHub Release (optional)
+        if: ${{ inputs.attach_to_release != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.attach_to_release }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" build/ios/ipa/MR1-TAAA-unsigned.ipa build/ios/ipa/MR1-TAAA-unsigned.ipa.sha256 --clobber

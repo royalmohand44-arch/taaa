@@ -51,13 +51,14 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
     final settings = services.settings;
     final audio = services.audio;
 
-    return Scaffold(
-      backgroundColor: c.bg,
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text(
-          'تنبيهات الذكر الصوتي',
+          'إشعارات الذكر الصوتي',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -90,7 +91,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: c.isDark
-                        ? const Color(0xFF282B33)
+                        ? const Color(0xFF3D121E)
                         : Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
@@ -145,7 +146,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                           LuxuryToggleTile(
                             title: 'تفعيل منبّه الذكر الصوتي',
                             subtitle:
-                                'توزيع التنبيهات بالتساوي طوال ساعات استيقاظك',
+                                'توزيع الإشعارات بالتساوي طوال ساعات استيقاظك',
                             icon: Icons.notifications_active_rounded,
                             value: settings.voiceDhikrEnabled,
                             onChanged: (v) async {
@@ -248,11 +249,11 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                       decoration: BoxDecoration(
                         color: c.isDark
                             ? (active
-                                ? const Color(0xFF2B2E38)
-                                : const Color(0xFF22242B))
+                                ? const Color(0xFF521625)
+                                : const Color(0xFF3D121E))
                             : (active
-                                ? Colors.white
-                                : const Color(0xFFF6F7FA)),
+                                ? const Color(0xFFF8F1EF)
+                                : const Color(0xFFEADCD9)),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: active
@@ -296,7 +297,9 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                               : Icons.play_arrow_rounded,
                                           size: 21,
                                           color: isPlayingThis
-                                              ? const Color(0xFF17181B)
+                                              ? (c.isDark
+                                                  ? TaaaBrand.darkWine
+                                                  : TaaaBrand.dustyRose)
                                               : c.gold,
                                         ),
                                       ),
@@ -391,7 +394,9 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                                 fontSize: 11.2,
                                                 fontWeight: FontWeight.w800,
                                                 color: selected
-                                                    ? const Color(0xFF17181B)
+                                                    ? (c.isDark
+                                                        ? TaaaBrand.darkWine
+                                                        : TaaaBrand.dustyRose)
                                                     : c.muted,
                                               ),
                                             ),
@@ -470,6 +475,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
           },
         ),
       ),
+    ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
@@ -11,7 +12,6 @@ import 'hijri_screen.dart';
 import 'khatma_screen.dart';
 import 'names_screen.dart';
 import 'qibla_screen.dart';
-import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
@@ -39,7 +39,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.headphones_rounded,
     title: 'التلاوات والإذاعات',
-    subtitle: 'بث مباشر وتنزيل للاستماع دون إنترنت',
+    subtitle: 'بث مباشر وتنزيل أوفلاين',
     assetPath: TaaaPhotos.audioRecitation,
     alignment: Alignment(0.0, -0.2),
     destination: AudioScreen(),
@@ -55,7 +55,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.fingerprint_rounded,
     title: 'السبحة الإلكترونية',
-    subtitle: 'تسبيح مع عدّاد مستقل لكل ذكر',
+    subtitle: 'خرز حي وعداد لكل ذكر',
     assetPath: TaaaPhotos.tasbihWooden,
     alignment: Alignment(0.0, 0.0),
     destination: TasbihScreen(),
@@ -119,12 +119,6 @@ class MoreScreen extends StatelessWidget {
         const StatsScreen(),
       ),
       (
-        Icons.bookmark_rounded,
-        'المحفوظات',
-        'الآيات والملاحظات المحفوظة للرجوع السريع',
-        const SavedScreen(),
-      ),
-      (
         Icons.settings_rounded,
         'الإعدادات وحول التطبيق',
         'المظهر، الصلاة، الأذكار وتفضيلاتك',
@@ -149,11 +143,7 @@ class MoreScreen extends StatelessWidget {
                   children: [
                     Text(
                       'المزيد',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        color: c.text,
-                      ),
+                      style: AppTextStyles.brandTitle(c.text, size: 23),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -178,7 +168,10 @@ class MoreScreen extends StatelessWidget {
                 delegate: SliverChildBuilderDelegate(
                   (context, i) {
                     final item = _kTopFour[i];
-                    return _MorePhotoGridCard(item: item);
+                    return AppPressScale(
+                      scale: 0.96,
+                      child: _MorePhotoGridCard(item: item),
+                    );
                   },
                   childCount: _kTopFour.length,
                 ),
@@ -193,14 +186,17 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final it = photoRows[i];
-                  return _MoreWidePhotoCard(
+                  return AppPressScale(
+                    scale: 0.98,
+                    child: _MoreWidePhotoCard(
                     icon: it.$1,
                     title: it.$2,
                     subtitle: it.$3,
                     assetPath: it.$5,
                     alignment: it.$6,
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => it.$4),
+                      AppSmoothRoute(page: it.$4),
+                    ),
                     ),
                   );
                 },
@@ -215,14 +211,16 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
                   final it = utilityRows[i];
-                  return Card(
+                  return AppPressScale(
+                    scale: 0.985,
+                    child: Card(
                     margin: EdgeInsets.zero,
                     child: ListTile(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => it.$4),
+                        AppSmoothRoute(page: it.$4),
                       ),
                       leading: CircleAvatar(
                         radius: 21,
@@ -247,6 +245,7 @@ class MoreScreen extends StatelessWidget {
                         color: c.muted,
                       ),
                     ),
+                    ),
                   );
                 },
               ),
@@ -264,11 +263,11 @@ class MoreScreen extends StatelessWidget {
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
                       colors: c.isDark
-                          ? const [Color(0xFF282A30), Color(0xFF1A1B1E)]
-                          : const [Color(0xFF282A30), Color(0xFF212328)],
+                          ? const [Color(0xFF6E1B2E), Color(0xFF2E0D16)]
+                          : const [Color(0xFF6E1B2E), Color(0xFF2E0D16)],
                     ),
                     border: Border.all(
-                      color: const Color(0xFFEFC87B).withValues(alpha: 0.28),
+                      color: const Color(0xFFEADCD9).withValues(alpha: 0.28),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -287,16 +286,16 @@ class MoreScreen extends StatelessWidget {
                             height: 40,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xFFEFC87B)
+                              color: const Color(0xFFEADCD9)
                                   .withValues(alpha: 0.18),
                               border: Border.all(
-                                color: const Color(0xFFEFC87B)
+                                color: const Color(0xFFEADCD9)
                                     .withValues(alpha: 0.50),
                               ),
                             ),
                             child: const Icon(
                               Icons.code_rounded,
-                              color: Color(0xFFEFC87B),
+                              color: Color(0xFFEADCD9),
                               size: 20,
                             ),
                           ),
@@ -378,7 +377,7 @@ class _MorePhotoGridCard extends StatelessWidget {
       child: InkWell(
         borderRadius: radius,
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => item.destination),
+          AppSmoothRoute(page: item.destination),
         ),
         child: TaaaPhotoBackdrop(
           assetPath: item.assetPath,
@@ -400,8 +399,8 @@ class _MorePhotoGridCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF1A1B1E).withValues(alpha: 0.24),
-            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+            const Color(0xFF2E0D16).withValues(alpha: 0.24),
+            const Color(0xFF2E0D16).withValues(alpha: 0.88),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,14 +413,14 @@ class _MorePhotoGridCard extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.38),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFFEFC87B).withValues(alpha: 0.50),
+                    color: const Color(0xFFEADCD9).withValues(alpha: 0.50),
                     width: 0.8,
                   ),
                 ),
                 child: Icon(
                   item.icon,
                   size: 18,
-                  color: const Color(0xFFEFC87B),
+                  color: const Color(0xFFEADCD9),
                 ),
               ),
               Column(
@@ -505,8 +504,8 @@ class _MoreWidePhotoCard extends StatelessWidget {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF212328).withValues(alpha: 0.42),
-            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+            const Color(0xFF2E0D16).withValues(alpha: 0.42),
+            const Color(0xFF2E0D16).withValues(alpha: 0.88),
           ],
           child: Row(
             children: [
@@ -517,10 +516,10 @@ class _MoreWidePhotoCard extends StatelessWidget {
                   color: Colors.black.withValues(alpha: 0.36),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFEFC87B).withValues(alpha: 0.45),
+                    color: const Color(0xFFEADCD9).withValues(alpha: 0.45),
                   ),
                 ),
-                child: Icon(icon, size: 20, color: const Color(0xFFEFC87B)),
+                child: Icon(icon, size: 20, color: const Color(0xFFEADCD9)),
               ),
               const SizedBox(width: 12),
               Expanded(

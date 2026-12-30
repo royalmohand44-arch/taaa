@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_card.dart';
 import 'reader_screen.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class KhatmaScreen extends StatelessWidget {
   const KhatmaScreen({super.key});
@@ -23,26 +25,6 @@ class KhatmaScreen extends StatelessWidget {
     'اتل ما أوحي', 'ومن يقنت', 'وما لي', 'فمن أظلم', 'إليه يرد',
     'حم', 'قال فما خطبكم', 'قد سمع الله', 'تبارك الذي', 'عم',
   ];
-
-  static String _juzCountLabel(int count) {
-    if (count == 1) return 'جزء واحد';
-    if (count == 2) return 'جزآن';
-    if (count >= 3 && count <= 10) return '$count أجزاء';
-    return '$count جزءاً';
-  }
-
-  static String _dayCountLabel(int count) {
-    if (count == 1) return 'يوم واحد';
-    if (count == 2) return 'يومين';
-    if (count >= 3 && count <= 10) return '$count أيام';
-    return '$count يوماً';
-  }
-
-  static String _durationLabel(int count) {
-    if (count == 2) return 'يومان';
-    if (count >= 3 && count <= 10) return '$count أيام';
-    return '$count يوماً';
-  }
 
   Future<void> _confirmReset(BuildContext context, dynamic settings) async {
     final ok = await showDialog<bool>(
@@ -72,7 +54,9 @@ class KhatmaScreen extends StatelessWidget {
     final settings = AppServices.of(context).settings;
     final c = context.appColors;
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('خطة الختمة'),
         actions: [
@@ -128,11 +112,11 @@ class KhatmaScreen extends StatelessWidget {
                 borderRadius: 24,
                 padding: const EdgeInsets.all(18),
                 border: Border.all(
-                  color: const Color(0xFFEFC87B).withValues(alpha: 0.35),
+                  color: const Color(0xFFEADCD9).withValues(alpha: 0.35),
                 ),
                 scrimColors: [
-                  const Color(0xFF212328).withValues(alpha: 0.50),
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.90),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.50),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.90),
                 ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,7 +136,7 @@ class KhatmaScreen extends StatelessWidget {
                                   Text(
                                     '${(pct * 100).round()}%',
                                     style: const TextStyle(
-                                      color: Color(0xFFEFC87B),
+                                      color: Color(0xFFEADCD9),
                                       fontSize: 19,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: [
@@ -196,7 +180,7 @@ class KhatmaScreen extends StatelessWidget {
                               Text(
                                 doneJuz >= 30
                                     ? 'تقبّل الله منك وبارك في وقتك'
-                                    : 'متبقٍ: ${_juzCountLabel(remainingJuz)} • قرابة ${_dayCountLabel(estDaysLeft)}',
+                                    : 'متبقٍ $remainingJuz جزءاً • قرابة $estDaysLeft ${estDaysLeft <= 10 ? 'أيام' : 'يوماً'}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.82),
                                   fontSize: 12.5,
@@ -208,7 +192,7 @@ class KhatmaScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Color(0xFFEFC87B),
+                                  color: Color(0xFFEADCD9),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -237,23 +221,23 @@ class KhatmaScreen extends StatelessWidget {
                                     const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
                                   color: active
-                                      ? const Color(0xFFEFC87B)
+                                      ? const Color(0xFFEADCD9)
                                       : Colors.black.withValues(alpha: 0.34),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: active
-                                        ? const Color(0xFFFFE59A)
+                                        ? const Color(0xFFEADCD9)
                                         : Colors.white.withValues(alpha: 0.22),
                                   ),
                                 ),
                                 child: Text(
-                                  _durationLabel(d),
+                                  '$d يوم',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: active
-                                        ? const Color(0xFF212328)
+                                        ? const Color(0xFF2E0D16)
                                         : Colors.white,
                                   ),
                                 ),
@@ -267,16 +251,16 @@ class KhatmaScreen extends StatelessWidget {
                     // Primary CTA: jump straight into today's recommended Juz
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEFC87B),
-                        foregroundColor: const Color(0xFF212328),
+                        backgroundColor: const Color(0xFFEADCD9),
+                        foregroundColor: const Color(0xFF2E0D16),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReaderScreen(initialPage: targetPage),
+                        AppSmoothRoute(
+                          page: ReaderScreen(initialPage: targetPage),
                         ),
                       ),
                       icon: const Icon(Icons.menu_book_rounded, size: 19),
@@ -342,8 +326,8 @@ class KhatmaScreen extends StatelessWidget {
                         settings.toggleKhatmaPage(startPage);
                       },
                       onLongPress: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
+                        AppSmoothRoute(
+                          page:
                               ReaderScreen(initialPage: startPage),
                         ),
                       ),
@@ -370,7 +354,7 @@ class KhatmaScreen extends StatelessWidget {
                                     child: Icon(
                                       Icons.verified_rounded,
                                       size: 13,
-                                      color: Color(0xFFEFC87B),
+                                      color: Color(0xFFEADCD9),
                                     ),
                                   ),
                                 Text(
@@ -399,12 +383,12 @@ class KhatmaScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'صفحة $startPage',
+                              'ص $startPage',
                               style: TextStyle(
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,
                                 color: isDone
-                                    ? const Color(0xFFEFC87B)
+                                    ? const Color(0xFFEADCD9)
                                     : (isCurrent ? c.main : c.muted),
                                 fontFeatures: const [
                                   FontFeature.tabularFigures()
@@ -422,6 +406,7 @@ class KhatmaScreen extends StatelessWidget {
           );
         },
       ),
+    ),
     );
   }
 }
@@ -453,7 +438,7 @@ class _KhatmaRingPainter extends CustomPainter {
         false,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFFC4C8D0), Color(0xFFEFC87B)],
+            colors: [Color(0xFFC08552), Color(0xFFEADCD9)],
           ).createShader(Rect.fromCircle(center: center, radius: radius))
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round

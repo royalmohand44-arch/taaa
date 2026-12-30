@@ -45,12 +45,14 @@ class FloatingPillNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<NavItemData> items;
+  final List<GlobalKey>? itemKeys;
 
   const FloatingPillNav({
     super.key,
     required this.currentIndex,
     required this.onTap,
     required this.items,
+    this.itemKeys,
   });
 
   @override
@@ -66,19 +68,17 @@ class FloatingPillNav extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isDark
-              ? const Color(0xEC252830)
-              : const Color(0xF5FFFFFF),
+              ? TaaaBrand.darkCard.withValues(alpha: 0.94)
+              : TaaaBrand.lightCard.withValues(alpha: 0.96),
           borderRadius: BorderRadius.circular(32),
           border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : Colors.black.withValues(alpha: 0.07),
+            color: c.line,
             width: 0.9,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.09),
-              blurRadius: 16,
+              color: TaaaBrand.darkWine.withValues(alpha: isDark ? 0.48 : 0.14),
+              blurRadius: 18,
               offset: const Offset(0, 6),
             ),
           ],
@@ -88,11 +88,14 @@ class FloatingPillNav extends StatelessWidget {
             final item = items[i];
             final active = i == currentIndex;
             final fg = active
-                ? (isDark ? const Color(0xFFE8C57A) : c.main)
-                : (isDark ? const Color(0xFF9EA5B2) : c.muted);
+                ? (isDark ? TaaaBrand.darkWine : TaaaBrand.royalBurgundy)
+                : c.muted;
 
             return Expanded(
               child: GestureDetector(
+                key: (itemKeys != null && i < itemKeys!.length)
+                    ? itemKeys![i]
+                    : null,
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   if (!active) {
@@ -105,18 +108,23 @@ class FloatingPillNav extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? (isDark
-                            ? const Color(0x28E8C57A)
-                            : c.soft)
+                            ? TaaaBrand.roseGold
+                            : TaaaBrand.royalBurgundy.withValues(alpha: 0.12))
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        active ? item.activeIcon : item.icon,
-                        size: 21,
-                        color: fg,
+                      AnimatedScale(
+                        scale: active ? 1.07 : 1.0,
+                        duration: const Duration(milliseconds: 145),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          active ? item.activeIcon : item.icon,
+                          size: 21,
+                          color: fg,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(

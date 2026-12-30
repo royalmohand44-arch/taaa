@@ -52,6 +52,7 @@ class SettingsService extends ChangeNotifier {
   static const _kVoiceDhikrCounts = 'taaa_voice_dhikr_counts';
   static const _kVoiceDhikrStartHour = 'taaa_voice_dhikr_start_hour';
   static const _kVoiceDhikrEndHour = 'taaa_voice_dhikr_end_hour';
+  static const _kOnboardingDone = 'taaa_onboarding_done';
 
   late SharedPreferences _prefs;
 
@@ -109,6 +110,8 @@ class SettingsService extends ChangeNotifier {
   /// Active waking hours for voice dhikr notifications (inclusive start, inclusive end).
   int voiceDhikrStartHour = 8;
   int voiceDhikrEndHour = 22;
+  /// Whether the first-run onboarding tour & initial location setup completed.
+  bool onboardingDone = false;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -244,6 +247,26 @@ class SettingsService extends ChangeNotifier {
         voiceDhikrCounts = merged;
       } catch (_) {}
     }
+
+    // Show onboarding only to brand-new installs; silently skip for upgrading users
+    // who already configured a location, read Quran, or logged prayers.
+    final explicitOnboarding = _prefs.getBool(_kOnboardingDone);
+    if (explicitOnboarding != null) {
+      onboardingDone = explicitOnboarding;
+    } else {
+      final isExistingUser = _prefs.containsKey(_kCityName) ||
+          useGps ||
+          lastPage > 1 ||
+          prayerLog.isNotEmpty ||
+          khatmaPages.isNotEmpty;
+      onboardingDone = isExistingUser;
+    }
+  }
+
+  Future<void> setOnboardingDone([bool v = true]) async {
+    onboardingDone = v;
+    await _prefs.setBool(_kOnboardingDone, v);
+    notifyListeners();
   }
 
   /// Returns the effective Adhan voice id for [prayerIndex], falling back to

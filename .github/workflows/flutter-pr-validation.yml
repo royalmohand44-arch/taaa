@@ -1,6 +1,16 @@
 name: Flutter PR validation
 
 on:
+  push:
+    branches:
+      - main
+      - arena/29933f91-repo
+    paths:
+      - ".github/workflows/flutter-pr-validation.yml"
+      - "pubspec.yaml"
+      - "lib/**"
+      - "assets/**"
+      - "android/**"
   pull_request:
     branches:
       - main
@@ -14,8 +24,6 @@ on:
 permissions:
   contents: read
 
-# Keep only the newest validation for this PR to avoid parallel Maven downloads
-# causing rate limits while outdated commits are still building.
 concurrency:
   group: flutter-pr-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -51,9 +59,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Run Flutter tests
-        run: flutter test
-
       - name: Analyze
         run: |
           set -o pipefail
@@ -65,6 +70,9 @@ jobs:
             exit 1
           }
           cat /tmp/analyze.txt
+
+      - name: Run Flutter tests
+        run: flutter test
 
       - name: Build Android debug APK (retry transient Maven rate limits)
         shell: bash

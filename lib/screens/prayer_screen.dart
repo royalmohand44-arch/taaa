@@ -6,7 +6,6 @@ import '../data/adhan_voices.dart';
 import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/prayer_day_curve.dart';
@@ -25,7 +24,6 @@ class _PrayerScreenState extends State<PrayerScreen>
 
   int _tab = 0; // 0 = adhan & voices, 1 = log, 2 = monthly & calc
   bool _gpsLoading = false;
-  bool _overlayGranted = false;
   bool _batteryIgnoring = false;
   List<String>? _aladhanTimes;
   bool _apiLoading = false;
@@ -53,12 +51,10 @@ class _PrayerScreenState extends State<PrayerScreen>
   Future<void> _checkOverlayPermission() async {
     if (!Platform.isAndroid) return;
     try {
-      final ok = await _overlayChannel.invokeMethod<bool>('canDrawOverlays');
       final bat = await _overlayChannel
           .invokeMethod<bool>('isIgnoringBatteryOptimizations');
       if (mounted) {
         setState(() {
-          _overlayGranted = ok == true;
           _batteryIgnoring = bat == true;
         });
       }
@@ -69,35 +65,6 @@ class _PrayerScreenState extends State<PrayerScreen>
     if (!Platform.isAndroid) return;
     try {
       await _overlayChannel.invokeMethod('openBatteryOptimizationSettings');
-    } catch (_) {}
-  }
-
-  Future<void> _testNativeOverlay() async {
-    if (!Platform.isAndroid) return;
-    try {
-      final services = AppServices.of(context);
-      final voiceId = services.settings.adhanVoiceForPrayer(3);
-      final voice = findAdhanVoice(voiceId);
-      final voicePath = await services.audio.getAdhanVoicePath(voiceId);
-      final ok = await _overlayChannel.invokeMethod<bool>(
-        'testOverlayNow',
-        {
-          'prayerName': 'العصر',
-          'prayerIndex': 3,
-          'playSound': true,
-          'playDuaa': services.settings.postAdhanDuaaEnabled,
-          'voiceName': voice.name,
-          'voicePath': voicePath ?? '',
-        },
-      );
-      if (!mounted) return;
-      if (ok != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر تشغيل اختبار الأذان. تحقّق من أذونات التنبيهات والمنبّهات.'),
-          ),
-        );
-      }
     } catch (_) {}
   }
 
@@ -178,19 +145,14 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 style:
                                     TextStyle(fontSize: 12, color: c.muted)),
                             onTap: () async {
-                              await settings.setPrayerAdhanVoice(prayerIndex, null);
-                              await services.notifications.scheduleDailyPrayers(
-                                settings: settings,
-                                prayerService: services.prayer,
-                              );
+                              await settings.setPrayerAdhanVoice(
+                                  prayerIndex, null);
                               if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                             },
                           ),
                           const SizedBox(height: 4),
                           ...kAdhanVoices.map((v) {
                             final selected = customId == v.id;
-                            final ready =
-                                v.bundled || services.audio.downloadedVoices.contains(v.id);
                             return ListTile(
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -216,9 +178,9 @@ class _PrayerScreenState extends State<PrayerScreen>
                               subtitle: Text(
                                 v.bundled
                                     ? 'مدمج ويعمل بدون إنترنت'
-                                    : ready
-                                        ? v.sizeLabel
-                                        : 'حمّل المؤذن من مكتبة الأصوات أولاً • ${v.sizeLabel}',
+                                    : (v.fajr
+                                        ? 'موصى به للفجر • ${v.sizeLabel}'
+                                        : v.sizeLabel),
                                 style:
                                     TextStyle(fontSize: 11.5, color: c.muted),
                               ),
@@ -230,16 +192,11 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 onPressed: () =>
                                     services.audio.playAdhan(v.id),
                               ),
-                              onTap: ready
-                                  ? () async {
-                                      await settings.setPrayerAdhanVoice(prayerIndex, v.id);
-                                      await services.notifications.scheduleDailyPrayers(
-                                        settings: settings,
-                                        prayerService: services.prayer,
-                                      );
-                                      if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                                    }
-                                  : null,
+                              onTap: () async {
+                                await settings.setPrayerAdhanVoice(
+                                    prayerIndex, v.id);
+                                if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                              },
                             );
                           }),
                         ],
@@ -366,26 +323,6 @@ class _PrayerScreenState extends State<PrayerScreen>
     );
   }
 
-  Future<void> _requestOverlayPermission() async {
-    if (!Platform.isAndroid) return;
-    try {
-      await _overlayChannel.invokeMethod('requestOverlayPermission');
-    } catch (_) {}
-  }
-
-  void _openOverlay(int prayerIdx, String name, String timeLabel) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => AdhanOverlayScreen(
-          prayerName: name,
-          prayerIndex: prayerIdx,
-          timeLabel: timeLabel,
-        ),
-      ),
-    );
-  }
-
   Future<void> _detectGps() async {
     final services = AppServices.of(context);
     setState(() => _gpsLoading = true);
@@ -420,8 +357,8 @@ class _PrayerScreenState extends State<PrayerScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res != null
-              ? 'تمت مطابقة مواقيت الصلاة عبر الإنترنت'
-              : 'تعذّر الاتصال بالخادم؛ يتم استخدام الحساب المحلي لحساب مواقيت الصلاة.'),
+              ? 'تمت مطابقة المواقيت بنجاح مع AlAdhan API'
+              : 'تعذر الاتصال بالخادم، التطبيق يعمل بالحساب المحلي بدقة'),
         ),
       );
     }
@@ -450,11 +387,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                 children: [
                   Text(
                     'مواقيت الصلاة والأذان',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: c.text,
-                    ),
+                    style: AppTextStyles.screenTitle(c.text, size: 22),
                   ),
                   const Spacer(),
                   FilledButton.tonalIcon(
@@ -657,7 +590,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                         ),
                         subtitle: Text(
                           _batteryIgnoring
-                              ? 'مُستثنى — يقل احتمال إيقاف التنبيهات في الخلفية'
+                              ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
                               : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
                           style: TextStyle(fontSize: 11.5, color: c.muted),
                         ),
@@ -712,10 +645,9 @@ class _PrayerScreenState extends State<PrayerScreen>
                       children: [
                         Text(
                           'أصوات الأذان',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
+                          style: AppTextStyles.sectionHeading(
+                            c.text,
+                            size: 16,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -808,13 +740,8 @@ class _PrayerScreenState extends State<PrayerScreen>
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),
                                     ),
-                                    onPressed: () async {
-                                      await settings.setAdhanVoice(voice.id);
-                                      await services.notifications.scheduleDailyPrayers(
-                                        settings: settings,
-                                        prayerService: services.prayer,
-                                      );
-                                    },
+                                    onPressed: () =>
+                                        settings.setAdhanVoice(voice.id),
                                     child: Text(
                                       active ? 'مُفعّل' : 'اختيار',
                                       style: const TextStyle(fontSize: 12),
@@ -823,24 +750,8 @@ class _PrayerScreenState extends State<PrayerScreen>
                                   if (!voice.bundled)
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () async {
-                                        await services.audio.deleteAdhanVoice(voice);
-                                        if (settings.adhanVoice == voice.id) {
-                                          await settings.setAdhanVoice(kDefaultAdhanId);
-                                        }
-                                        final overrides = Map<int, String>.from(
-                                          settings.prayerAdhanVoices,
-                                        );
-                                        for (final entry in overrides.entries) {
-                                          if (entry.value == voice.id) {
-                                            await settings.setPrayerAdhanVoice(entry.key, null);
-                                          }
-                                        }
-                                        await services.notifications.scheduleDailyPrayers(
-                                          settings: settings,
-                                          prayerService: services.prayer,
-                                        );
-                                      },
+                                      onPressed: () => services.audio
+                                          .deleteAdhanVoice(voice),
                                       icon: Icon(Icons.delete_outline_rounded,
                                           size: 18, color: c.muted),
                                     ),
@@ -1003,7 +914,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                           icon: const Icon(Icons.sync_rounded, size: 16),
                           label: Text(_apiLoading
                               ? 'جارٍ المطابقة…'
-                              : 'مطابقة احتياطية عبر الإنترنت'),
+                              : 'مطابقة احتياطية عبر AlAdhan API'),
                         ),
                         if (_aladhanTimes != null) ...[
                           const SizedBox(height: 8),
@@ -1161,14 +1072,14 @@ class _PrayerScreenState extends State<PrayerScreen>
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: c.isDark
-                    ? [const Color(0xFF282A30), const Color(0xFF212328)]
-                    : [const Color(0xFF282A30), const Color(0xFF212328)],
+                    ? [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)]
+                    : [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)],
               ),
             ),
             child: Row(
               children: [
                 const Icon(Icons.table_chart_rounded,
-                    color: Color(0xFFEFC87B), size: 20),
+                    color: Color(0xFFEADCD9), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1192,7 +1103,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFEFC87B),
+                      color: Color(0xFFEADCD9),
                     ),
                   ),
                 ),

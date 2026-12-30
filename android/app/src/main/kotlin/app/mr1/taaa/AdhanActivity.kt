@@ -73,6 +73,11 @@ class AdhanActivity : Activity() {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
+            window.attributes = window.attributes.apply {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
 
         hideSystemBars()
@@ -158,6 +163,8 @@ class AdhanActivity : Activity() {
         )
         viewHandle = handle
         setContentView(handle.root)
+        handle.root.requestApplyInsets()
+        hideSystemBars()
 
         if (playSound) {
             playAzanSound()

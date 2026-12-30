@@ -3,6 +3,7 @@ import '../app_state.dart';
 import '../data/reciters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class AudioScreen extends StatefulWidget {
   const AudioScreen({super.key});
@@ -15,72 +16,352 @@ class _AudioScreenState extends State<AudioScreen> {
   ReciterOption _reciter = kReciters.first;
   int _tab = 0; // 0 = all surahs, 1 = downloaded offline, 2 = radios
 
+  String _formatCountdown(Duration d) {
+    final total = d.inSeconds.clamp(0, 86400);
+    final h = total ~/ 3600;
+    final m = (total % 3600) ~/ 60;
+    final s = total % 60;
+    String p(int v) => v.toString().padLeft(2, '0');
+    return h > 0 ? '${p(h)}:${p(m)}:${p(s)}' : '${p(m)}:${p(s)}';
+  }
+
+  String _formatDurationArabic(int totalMinutes) {
+    final h = totalMinutes ~/ 60;
+    final m = totalMinutes % 60;
+    if (h == 0) return '$m دقيقة';
+    if (m == 0) return h == 1 ? 'ساعة واحدة' : '$h ساعات';
+    final hLabel = h == 1 ? 'ساعة' : '$h ساعات';
+    return '$hLabel و $m دقيقة';
+  }
+
   void _showSleepTimerSheet() {
     final audio = AppServices.of(context).audio;
     final c = context.appColors;
+    final existing = audio.sleepRemaining;
+    int selectedHours = existing != null ? existing.inHours.clamp(0, 8) : 0;
+    int selectedMinutes = existing != null
+        ? ((existing.inSeconds + 59) ~/ 60 % 60).clamp(0, 59)
+        : 30;
+    if (selectedHours == 0 && selectedMinutes == 0) selectedMinutes = 15;
+    final hoursCtrl = TextEditingController(text: '$selectedHours');
+    final minsCtrl = TextEditingController(text: '$selectedMinutes');
+
+    void syncControllers(int h, int m) {
+      hoursCtrl.text = '$h';
+      minsCtrl.text = '$m';
+    }
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: c.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'مؤقت النوم التلقائي',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: c.text,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'سيتم إيقاف التلاوة تلقائياً بعد المدة المختارة.',
-                style: TextStyle(fontSize: 12.5, color: c.muted),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [15, 30, 45, 60].map((m) {
-                  return FilledButton.tonalIcon(
-                    onPressed: () {
-                      audio.setSleepTimer(m);
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                            content: Text('سيُوقف الصوت تلقائياً بعد $m دقيقة')),
-                      );
-                    },
-                    icon: const Icon(Icons.bedtime_rounded, size: 16),
-                    label: Text('$m دقيقة'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final totalMin =
+              (selectedHours * 60 + selectedMinutes).clamp(0, 480);
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              20 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
+            child: SafeArea(
+              top: false,
+              child: ListenableBuilder(
+                listenable: audio,
+                builder: (_, __) {
+                  final activeLeft = audio.sleepRemaining;
+                  return SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.bedtime_rounded,
+                                color: c.gold, size: 22),
+                            const SizedBox(width: 8),
+                            Text(
+                              'مؤقت التلاوة المخصّص',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: c.text,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (activeLeft != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: c.gold.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: c.gold.withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                child: Text(
+                                  _formatCountdown(activeLeft),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.gold,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'اختر مدة جاهزة أو خصّص الساعات والدقائق كما تريد (حتى 8 ساعات).',
+                          style: TextStyle(fontSize: 12.5, color: c.muted),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Quick presets
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [5, 15, 30, 45, 60, 90].map((m) {
+                            final active = totalMin == m;
+                            return ChoiceChip(
+                              selected: active,
+                              label: Text(
+                                m >= 60 && m % 60 == 0
+                                    ? '${m ~/ 60} ساعة'
+                                    : '$m د',
+                              ),
+                              onSelected: (_) {
+                                setSheetState(() {
+                                  selectedHours = m ~/ 60;
+                                  selectedMinutes = m % 60;
+                                  syncControllers(
+                                      selectedHours, selectedMinutes);
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Slider (1..180 min) for fast dragging
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                          decoration: BoxDecoration(
+                            color: c.soft.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'المدة المختارة',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                  Text(
+                                    totalMin > 0
+                                        ? _formatDurationArabic(totalMin)
+                                        : 'اختر دقيقة على الأقل',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: totalMin > 0 ? c.main : c.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Slider(
+                                min: 1,
+                                max: 180,
+                                divisions: 179,
+                                value: totalMin.clamp(1, 180).toDouble(),
+                                onChanged: (val) {
+                                  final rounded = val.round();
+                                  setSheetState(() {
+                                    selectedHours = rounded ~/ 60;
+                                    selectedMinutes = rounded % 60;
+                                    syncControllers(
+                                        selectedHours, selectedMinutes);
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 6),
+
+                              // Exact Hours & Minutes input + steppers
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: hoursCtrl,
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      decoration: InputDecoration(
+                                        labelText: 'ساعات (0–8)',
+                                        isDense: true,
+                                        prefixIcon: IconButton(
+                                          icon: const Icon(
+                                              Icons.remove_rounded,
+                                              size: 18),
+                                          onPressed: () {
+                                            final next = (selectedHours - 1)
+                                                .clamp(0, 8);
+                                            setSheetState(() {
+                                              selectedHours = next;
+                                              syncControllers(selectedHours,
+                                                  selectedMinutes);
+                                            });
+                                          },
+                                        ),
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(Icons.add_rounded,
+                                              size: 18),
+                                          onPressed: () {
+                                            final next = (selectedHours + 1)
+                                                .clamp(0, 8);
+                                            setSheetState(() {
+                                              selectedHours = next;
+                                              syncControllers(selectedHours,
+                                                  selectedMinutes);
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                      onChanged: (v) {
+                                        final parsed = int.tryParse(v.trim());
+                                        if (parsed != null) {
+                                          setSheetState(() {
+                                            selectedHours =
+                                                parsed.clamp(0, 8);
+                                          });
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: minsCtrl,
+                                      keyboardType: TextInputType.number,
+                                      textAlign: TextAlign.center,
+                                      decoration: InputDecoration(
+                                        labelText: 'دقائق (0–59)',
+                                        isDense: true,
+                                        prefixIcon: IconButton(
+                                          icon: const Icon(
+                                              Icons.remove_rounded,
+                                              size: 18),
+                                          onPressed: () {
+                                            final next = (selectedMinutes - 1)
+                                                .clamp(0, 59);
+                                            setSheetState(() {
+                                              selectedMinutes = next;
+                                              syncControllers(selectedHours,
+                                                  selectedMinutes);
+                                            });
+                                          },
+                                        ),
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(Icons.add_rounded,
+                                              size: 18),
+                                          onPressed: () {
+                                            final next = (selectedMinutes + 1)
+                                                .clamp(0, 59);
+                                            setSheetState(() {
+                                              selectedMinutes = next;
+                                              syncControllers(selectedHours,
+                                                  selectedMinutes);
+                                            });
+                                          },
+                                        ),
+                                      ),
+                                      onChanged: (v) {
+                                        final parsed = int.tryParse(v.trim());
+                                        if (parsed != null) {
+                                          setSheetState(() {
+                                            selectedMinutes =
+                                                parsed.clamp(0, 59);
+                                          });
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Start custom timer button
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                          onPressed: totalMin <= 0
+                              ? null
+                              : () {
+                                  audio.setSleepTimerDuration(
+                                      Duration(minutes: totalMin));
+                                  Navigator.pop(ctx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'سيُوقف الصوت تلقائياً بعد ${_formatDurationArabic(totalMin)}',
+                                      ),
+                                    ),
+                                  );
+                                },
+                          icon: const Icon(Icons.timer_rounded, size: 18),
+                          label: Text(
+                            totalMin > 0
+                                ? 'تشغيل المؤقت (${_formatDurationArabic(totalMin)})'
+                                : 'اختر مدة للمؤقت',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        if (activeLeft != null) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              audio.cancelSleepTimer();
+                              Navigator.pop(ctx);
+                            },
+                            icon:
+                                const Icon(Icons.timer_off_rounded, size: 16),
+                            label: const Text('إلغاء المؤقت الحالي'),
+                          ),
+                        ],
+                      ],
+                    ),
                   );
-                }).toList(),
+                },
               ),
-              if (audio.sleepEndsAt != null) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    audio.cancelSleepTimer();
-                    Navigator.pop(ctx);
-                  },
-                  icon: const Icon(Icons.timer_off_rounded, size: 16),
-                  label: const Text('إلغاء المؤقت'),
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
-    );
+    ).whenComplete(() {
+      hoursCtrl.dispose();
+      minsCtrl.dispose();
+    });
   }
 
   @override
@@ -98,7 +379,9 @@ class _AudioScreenState extends State<AudioScreen> {
             .toList();
         final listToShow = _tab == 1 ? downloadedList : services.repo.surahs;
 
-        return Scaffold(
+        return AmbientSoftBackdrop(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
           appBar: AppBar(
             title: const Text('التلاوات والإذاعات'),
             actions: [
@@ -113,10 +396,11 @@ class _AudioScreenState extends State<AudioScreen> {
                     size: 16,
                   ),
                   label: Text(
-                    sleepLeft != null
-                        ? '${sleepLeft.inMinutes + 1} د'
-                        : 'مؤقت',
-                    style: const TextStyle(fontSize: 12),
+                    sleepLeft != null ? _formatCountdown(sleepLeft) : 'مؤقت',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -136,13 +420,13 @@ class _AudioScreenState extends State<AudioScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                       scrimColors: [
-                        const Color(0xFF212328).withValues(alpha: 0.48),
-                        const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                        const Color(0xFF2E0D16).withValues(alpha: 0.48),
+                        const Color(0xFF2E0D16).withValues(alpha: 0.88),
                       ],
                       child: Row(
                         children: [
                           const Icon(Icons.headphones_rounded,
-                              color: Color(0xFFEFC87B), size: 22),
+                              color: Color(0xFFEADCD9), size: 22),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -281,9 +565,19 @@ class _AudioScreenState extends State<AudioScreen> {
                               title: Text(r.name,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700)),
-                              subtitle: Text(playingThis
-                                  ? 'قيد البث المباشر'
-                                  : 'بث مباشر على مدار الساعة'),
+                              subtitle: Text(
+                                audio.currentId == 'radio:${r.id}' &&
+                                        audio.playbackError != null
+                                    ? audio.playbackError!
+                                    : playingThis
+                                        ? 'قيد البث المباشر'
+                                        : audio.currentId == 'radio:${r.id}' &&
+                                                audio.isLoading
+                                            ? 'جارٍ الاتصال بالبث...'
+                                            : 'بث مباشر على مدار الساعة',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               onTap: () {
                                 if (playingThis) {
                                   audio.stop();
@@ -429,6 +723,7 @@ class _AudioScreenState extends State<AudioScreen> {
               ),
             ],
           ),
+        ),
         );
       },
     );

@@ -1,7 +1,7 @@
 name: taaa
 description: "طاعة — رفيق المسلم اليومي (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة، الأذكار، والتلاوات)"
 publish_to: "none"
-version: 2.18.0+24
+version: 2.22.1+29
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -97,16 +97,10 @@ flutter:
     - assets/images/hadith_library.webp
 
   fonts:
-    - family: Tajawal
+    - family: ThickNaskhSwash
       fonts:
-        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/alfont_com_Thick-Naskh-Swash.otf.ttf
           weight: 400
-        - asset: assets/fonts/Tajawal-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Tajawal-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Tajawal-ExtraBold.ttf
-          weight: 800
     - family: UthmanicHafs
       fonts:
         - asset: assets/fonts/UthmanicHafs.otf
@@ -119,3 +113,15 @@ flutter:
     - family: ElgharibAlBasmala
       fonts:
         - asset: assets/fonts/Elgharib-Al-Basmala.ttf
+    - family: MilanTitles
+      fonts:
+        - asset: assets/fonts/Milan_Titles_Black.otf
+          weight: 900
+    - family: AzaharDisplay
+      fonts:
+        - asset: assets/fonts/29lt-azahar-display-al-tn-trial-black.otf
+          weight: 900
+    - family: ThmanyahSerif
+      fonts:
+        - asset: assets/fonts/thmanyah-serif-text-bold.otf
+          weight: 700

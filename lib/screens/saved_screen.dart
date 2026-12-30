@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import 'reader_screen.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class SavedScreen extends StatefulWidget {
   const SavedScreen({super.key});
@@ -20,7 +22,9 @@ class _SavedScreenState extends State<SavedScreen> {
     final bookmarks = cache.getBookmarks().entries.toList();
     final notes = cache.getNotes().entries.toList();
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('المحفوظات والملاحظات')),
       body: Column(
         children: [
@@ -63,8 +67,8 @@ class _SavedScreenState extends State<SavedScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ReaderScreen(
+                                AppSmoothRoute(
+                                  page: ReaderScreen(
                                     initialPage: page,
                                     initialHighlightKey: entry.key,
                                   ),
@@ -125,8 +129,8 @@ class _SavedScreenState extends State<SavedScreen> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(20),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ReaderScreen(
+                                AppSmoothRoute(
+                                  page: ReaderScreen(
                                     initialPage: page,
                                     initialHighlightKey: entry.key,
                                   ),
@@ -200,6 +204,7 @@ class _SavedScreenState extends State<SavedScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 

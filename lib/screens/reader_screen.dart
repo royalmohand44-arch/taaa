@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:math';
-import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -8,6 +9,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
 import '../data/sajdah_ayahs.dart';
+import '../data/quran_divisions.dart';
 import '../models/quran_models.dart';
 import '../services/qcf4_mushaf_service.dart';
 import '../services/tafseer_service.dart';
@@ -17,6 +19,8 @@ import '../widgets/surah_cartouche.dart';
 
 enum _ReaderTone { parchment, pure, night }
 
+const Color _kMushafStopRed = Color(0xFFB3262F);
+
 const List<(String slug, String name)> _kEveryAyahReciters = [
   ('Alafasy_128kbps', 'مشاري العفاسي'),
   ('Husary_128kbps', 'محمود خليل الحصري'),
@@ -24,27 +28,6 @@ const List<(String slug, String name)> _kEveryAyahReciters = [
   ('Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'),
   ('MaherAlMuaiqly128kbps', 'ماهر المعيقلي'),
 ];
-
-class _FeatherMushafPhysics extends PageScrollPhysics {
-  const _FeatherMushafPhysics({super.parent});
-
-  @override
-  _FeatherMushafPhysics applyTo(ScrollPhysics? ancestor) =>
-      _FeatherMushafPhysics(parent: buildParent(ancestor));
-
-  @override
-  SpringDescription get spring => const SpringDescription(
-        mass: 0.68,
-        stiffness: 340.0,
-        damping: 30.0,
-      );
-
-  @override
-  double get minFlingVelocity => 150.0;
-
-  @override
-  double? get dragStartDistanceMotionThreshold => 2.5;
-}
 
 class ReaderScreen extends StatefulWidget {
   final int initialPage;
@@ -63,8 +46,14 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   late final PageController _controller;
   late int _currentPage;
+  late final ValueNotifier<int> _currentPageNotifier;
 
   final Map<int, Future<Qcf4MushafPage>> _pageFutures = {};
+  Timer? _savePageTimer;
+  int? _pendingSavePage;
+  int _pendingPagesRead = 0;
+  bool _wakelockInitialized = false;
+  AppServices? _services;
 
   Verse? _selectedVerse;
   Offset? _selectedAnchor;
@@ -78,6 +67,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void initState() {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, 604);
+    _currentPageNotifier = ValueNotifier<int>(_currentPage);
     _searchHighlightKey = widget.initialHighlightKey;
     _controller = PageController(initialPage: _currentPage - 1);
   }
@@ -85,24 +75,58 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final settings = AppServices.of(context).settings;
-    if (_toneOverride == null) {
-      _toneOverride = switch (settings.readerToneDefault) {
-        'parchment' => _ReaderTone.parchment,
-        'pure' => _ReaderTone.pure,
-        'night' => _ReaderTone.night,
-        _ => null,
-      };
+    final services = AppServices.of(context);
+    _services = services;
+    final settings = services.settings;
+    _toneOverride ??= switch (settings.readerToneDefault) {
+      'parchment' => _ReaderTone.pure,
+      'pure' => _ReaderTone.pure,
+      'night' => _ReaderTone.night,
+      _ => null,
+    };
+    if (!_wakelockInitialized) {
+      _wakelockInitialized = true;
+      if (settings.keepScreenOn) {
+        WakelockPlus.enable();
+      } else {
+        WakelockPlus.disable();
+      }
     }
-    if (settings.keepScreenOn) {
-      WakelockPlus.enable();
-    } else {
-      WakelockPlus.disable();
+  }
+
+  void _scheduleSaveProgress(int pageNumber, AppServices services) {
+    _pendingSavePage = pageNumber;
+    _pendingPagesRead++;
+    _savePageTimer?.cancel();
+    _savePageTimer = Timer(const Duration(milliseconds: 700), () {
+      _flushPendingProgress(services);
+    });
+  }
+
+  void _flushPendingProgress(AppServices services) {
+    _savePageTimer?.cancel();
+    _savePageTimer = null;
+    final page = _pendingSavePage;
+    final count = _pendingPagesRead;
+    _pendingSavePage = null;
+    _pendingPagesRead = 0;
+    if (page != null) {
+      services.settings.setLastPage(page);
+    }
+    if (count > 0) {
+      services.settings.recordPageRead();
     }
   }
 
   @override
   void dispose() {
+    final services = _services;
+    if (services != null) {
+      _flushPendingProgress(services);
+    } else {
+      _savePageTimer?.cancel();
+    }
+    _currentPageNotifier.dispose();
     WakelockPlus.disable();
     _controller.dispose();
     super.dispose();
@@ -123,36 +147,55 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   _ReaderTone _effectiveTone(AppColors colors) {
     if (_toneOverride != null) return _toneOverride!;
-    if (colors.isDark) return _ReaderTone.night;
-    // Time-of-day ambient paper tone: crisp daylight, warm sunset parchment, night eye-comfort.
-    final hour = DateTime.now().hour;
-    if (hour >= 21 || hour < 6) return _ReaderTone.night;
-    if (hour >= 17 || hour < 9) return _ReaderTone.parchment;
-    return _ReaderTone.pure;
+    return colors.isDark ? _ReaderTone.night : _ReaderTone.pure;
   }
 
   Color _backgroundForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFFFCF7EB),
-        _ReaderTone.pure => const Color(0xFFFFFFFF),
-        _ReaderTone.night => const Color(0xFF191919),
+        _ReaderTone.parchment => const Color(0xFFFFFEFC),
+        _ReaderTone.pure => const Color(0xFFFFFEFC),
+        _ReaderTone.night => const Color(0xFF1B1B1B),
       };
 
   Color _inkForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF24211D),
-        _ReaderTone.pure => const Color(0xFF141414),
-        _ReaderTone.night => const Color(0xFFF1F0F3),
+        _ReaderTone.parchment => const Color(0xFF1B1B1B),
+        _ReaderTone.pure => const Color(0xFF1B1B1B),
+        _ReaderTone.night => const Color(0xFFF1EFEB),
       };
 
   Color _mutedForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFF827A70),
-        _ReaderTone.pure => const Color(0xFF777777),
-        _ReaderTone.night => const Color(0xFFA5A5A5),
+        _ReaderTone.parchment => const Color(0xFF66615D),
+        _ReaderTone.pure => const Color(0xFF686868),
+        _ReaderTone.night => const Color(0xFFA7A7A7),
       };
 
+  AppColors _monoColors(_ReaderTone tone) => tone == _ReaderTone.night
+      ? const AppColors(
+          bg: Color(0xFF1B1B1B),
+          card: Color(0xFF252525),
+          text: Color(0xFFF1EFEB),
+          muted: Color(0xFFA7A7A7),
+          line: Color(0xFF3B3B3B),
+          main: Color(0xFFF1EFEB),
+          soft: Color(0xFF333333),
+          gold: Color(0xFFBEBEBE),
+          isDark: true,
+        )
+      : const AppColors(
+          bg: Color(0xFFFFFEFC),
+          card: Color(0xFFFAF9F6),
+          text: Color(0xFF1B1B1B),
+          muted: Color(0xFF686868),
+          line: Color(0xFFE1DED8),
+          main: Color(0xFF1B1B1B),
+          soft: Color(0xFFF0EEE9),
+          gold: Color(0xFF777777),
+          isDark: false,
+        );
+
   Color _ornamentForTone(_ReaderTone tone) => switch (tone) {
-        _ReaderTone.parchment => const Color(0xFFB89B69),
-        _ReaderTone.pure => const Color(0xFF969696),
-        _ReaderTone.night => const Color(0xFF777777),
+        _ReaderTone.parchment => const Color(0xFF5D5852),
+        _ReaderTone.pure => const Color(0xFF5A5A5A),
+        _ReaderTone.night => const Color(0xFF929292),
       };
 
   String _arabicDigits(int value) {
@@ -221,9 +264,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
               duration: const Duration(milliseconds: 210),
               curve: Curves.easeOutQuart,
             );
-            setState(() => _currentPage = next.page);
-            services.settings.setLastPage(next.page);
-            services.settings.recordPageRead();
+            _currentPage = next.page;
+            _currentPageNotifier.value = next.page;
+            _scheduleSaveProgress(next.page, services);
           }
           _playFromVerse(services, next);
         }
@@ -366,10 +409,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         if (ctx.mounted) setSheet(() => cachedCount = 0);
                       },
                       icon: const Icon(Icons.delete_outline_rounded,
-                          color: Color(0xFFB33A3A), size: 18),
+                          color: Color(0xFF9F2A2A), size: 18),
                       label: const Text(
                         'مسح الصفحات المحفوظة',
-                        style: TextStyle(color: Color(0xFFB33A3A)),
+                        style: TextStyle(color: Color(0xFF9F2A2A)),
                       ),
                     ),
                   ],
@@ -385,12 +428,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
   void _jumpToPage(int page) {
     final target = page.clamp(1, 604);
     _controller.jumpToPage(target - 1);
-    setState(() {
-      _currentPage = target;
-      _selectedVerse = null;
-      _selectedAnchor = null;
-    });
-    AppServices.of(context).settings.setLastPage(target);
+    _currentPage = target;
+    _currentPageNotifier.value = target;
+    if (_selectedVerse != null || _selectedAnchor != null) {
+      setState(() {
+        _selectedVerse = null;
+        _selectedAnchor = null;
+      });
+    }
+    _scheduleSaveProgress(target, AppServices.of(context));
   }
 
   void _onAyahTap(Verse verse, Offset globalPosition) {
@@ -413,7 +459,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// Opens a separate, dedicated bottom sheet below for Tafseer Al-Muyassar
   /// while keeping the tapped verse highlighted on the Mushaf page above.
   void _showTafseerSheet(Verse verse) {
-    final colors = context.appColors;
+    final tone = _effectiveTone(context.appColors);
+    final colors = _monoColors(tone);
     final key = '${verse.surahId}:${verse.num}';
     final tafseerFuture =
         TafseerService.instance.getMuyassar(verse.surahId, verse.num);
@@ -585,52 +632,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   /// Distinctive ornate double-bordered Mushaf page-number badge (Arabic digits ONLY).
+  /// Traditional Mushaf page number, aligned to the outer edge of each page.
   Widget _buildArabicPageBadge(
     int pageNumber,
     Color ink,
     Color ornament,
     Color accentMain,
-    bool isNight,
-  ) {
-    final bg = isNight
-        ? accentMain.withValues(alpha: 0.16)
-        : ornament.withValues(alpha: 0.11);
-    final outerBorder = ornament.withValues(alpha: 0.85);
-    return Container(
-      padding: const EdgeInsets.all(2.2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: outerBorder, width: 1.2),
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: ornament.withValues(alpha: 0.55),
-            width: 0.8,
-          ),
+    bool isNight, {
+    bool isKhatmaPage = false,
+  }) {
+    final frame = isKhatmaPage ? _kMushafStopRed : ornament;
+    final fill = isNight ? const Color(0xFF242424) : const Color(0xFFF8F7F4);
+    return SizedBox(
+      width: 108,
+      height: 34,
+      child: CustomPaint(
+        painter: _MushafPageNumberPainter(
+          color: frame.withValues(alpha: 0.92),
+          fill: fill.withValues(alpha: isNight ? 0.78 : 0.96),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.auto_awesome, size: 9, color: ornament),
-            const SizedBox(width: 8),
-            Text(
-              _arabicDigits(pageNumber),
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                color: ink.withValues(alpha: 0.92),
-                fontFamily: 'Tajawal',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-              ),
+        child: Center(
+          child: Text(
+            _arabicDigits(pageNumber),
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              color: isKhatmaPage ? _kMushafStopRed : ink.withValues(alpha: 0.94),
+              fontFamily: 'Tajawal',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
             ),
-            const SizedBox(width: 8),
-            Icon(Icons.auto_awesome, size: 9, color: ornament),
-          ],
+          ),
         ),
       ),
     );
@@ -649,11 +681,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final size = MediaQuery.sizeOf(context);
     final key = '${verse.surahId}:${verse.num}';
     final isPlaying = services.audio.playingAyahKey == key;
-    final bookmarked = services.cache.isBookmarked(key);
     final isMarkedStop = services.cache.getStopHighlightKey() == key;
 
-    // Keep the floating toolbar inside narrow phone viewports.
-    final barWidth = min(318.0, size.width - 24.0);
+    const barWidth = 286.0;
     const barHeight = 62.0;
     const pointerSize = 7.0;
     const gap = 14.0;
@@ -673,8 +703,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         .toDouble();
 
     final pillBg = colors.isDark
-        ? const Color(0xFF212328).withValues(alpha: 0.94)
-        : const Color(0xFF212328).withValues(alpha: 0.95);
+        ? const Color(0xFF111111).withValues(alpha: 0.96)
+        : const Color(0xFF000000).withValues(alpha: 0.94);
 
     Widget actionBtn({
       required IconData icon,
@@ -754,7 +784,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       color: pillBg,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: const Color(0xFFEFC87B).withValues(alpha: 0.50),
+                        color: Colors.white.withValues(alpha: 0.35),
                         width: 1.0,
                       ),
                     ),
@@ -766,8 +796,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               : Icons.play_arrow_rounded,
                           label: isPlaying ? 'إيقاف' : 'تلاوة',
                           iconColor: isPlaying
-                              ? const Color(0xFFFF8E8E)
-                              : const Color(0xFFEFC87B),
+                              ? const Color(0xFFD9D9D9)
+                              : Colors.white,
                           onTap: () {
                             if (isPlaying) {
                               services.audio.stop();
@@ -783,45 +813,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         actionBtn(
                           icon: Icons.auto_stories_rounded,
                           label: 'تفسير',
-                          iconColor: const Color(0xFFEFC87B),
+                          iconColor: Colors.white,
                           onTap: () => _showTafseerSheet(verse),
                         ),
                         actionBtn(
-                          icon: bookmarked
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                          label: bookmarked ? 'محفوظة' : 'حفظ',
-                          iconColor: bookmarked
-                              ? const Color(0xFFEFC87B)
-                              : Colors.white,
-                          onTap: () async {
-                            await services.cache.toggleBookmark(
-                              key: key,
-                              label:
-                                  'سورة ${verse.surahName} — آية ${verse.num}',
-                              text: verse.text,
-                              page: verse.page,
-                            );
-                            if (mounted) {
-                              setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(bookmarked
-                                      ? 'تمت إزالة العلامة'
-                                      : 'تم حفظ الآية في المحفوظات'),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                        actionBtn(
                           icon: isMarkedStop
-                              ? Icons.highlight_rounded
+                              ? Icons.push_pin_rounded
                               : Icons.push_pin_outlined,
-                          label: isMarkedStop ? 'معلّمة' : 'علامة',
+                          label: isMarkedStop ? 'الفاصل' : 'فاصل',
                           iconColor: isMarkedStop
-                              ? const Color(0xFFEFC87B)
-                              : Colors.white,
+                              ? const Color(0xFFFFFFFF)
+                              : const Color(0xFFE0E0E0),
                           onTap: () async {
                             final marked =
                                 await services.cache.toggleStopHighlight(key);
@@ -833,8 +835,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(marked
-                                      ? 'تم تمييز الآية كعلامة وقوف'
-                                      : 'تمت إزالة علامة الوقوف'),
+                                      ? 'تم وضع الفاصل عند سورة ${verse.surahName} آية ${verse.num}'
+                                      : 'تمت إزالة الفاصل'),
                                 ),
                               );
                             }
@@ -980,7 +982,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             final bgColor = isPlayingAyah
                 ? accentGold.withValues(alpha: isNight ? 0.34 : 0.30)
                 : isMarkedStop
-                    ? accentGold.withValues(alpha: isNight ? 0.30 : 0.28)
+                    ? _kMushafStopRed.withValues(alpha: isNight ? 0.26 : 0.14)
                     : selected
                         ? accentMain.withValues(alpha: isNight ? 0.28 : 0.18)
                         : Colors.transparent;
@@ -997,8 +999,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   border: (isPlayingAyah || isMarkedStop)
                       ? Border(
                           bottom: BorderSide(
-                            color: accentGold.withValues(
-                                alpha: isPlayingAyah ? 0.92 : 0.78),
+                            color: isMarkedStop
+                                ? _kMushafStopRed.withValues(alpha: 0.94)
+                                : accentGold.withValues(
+                                    alpha: isPlayingAyah ? 0.92 : 0.78),
                             width: isPlayingAyah ? 1.8 : 1.5,
                           ),
                         )
@@ -1027,6 +1031,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _buildPageBody({
     required Qcf4MushafPage page,
     required double height,
+    required double maxWidth,
     required Color ink,
     required Color ornament,
     required Color paper,
@@ -1092,23 +1097,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
       children.add(
         Expanded(
           flex: 100,
-          child: LayoutBuilder(
-            builder: (context, constraints) => Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: _buildGlyphLine(
-                  line: line,
-                  fontFamily: page.fontFamily,
-                  availableWidth: max(1, constraints.maxWidth),
-                  baseFontSize: baseFontSize,
-                  ink: ink,
-                  centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
-                  playingAyahKey: playingAyahKey,
-                  stopHighlightKey: stopHighlightKey,
-                  accentMain: accentMain,
-                  accentGold: accentGold,
-                  isNight: isNight,
-                ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: _buildGlyphLine(
+                line: line,
+                fontFamily: page.fontFamily,
+                availableWidth: max(1, maxWidth - 2),
+                baseFontSize: baseFontSize,
+                ink: ink,
+                centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
+                playingAyahKey: playingAyahKey,
+                stopHighlightKey: stopHighlightKey,
+                accentMain: accentMain,
+                accentGold: accentGold,
+                isNight: isNight,
               ),
             ),
           ),
@@ -1158,7 +1161,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     Icon(Icons.cloud_off_rounded, size: 13, color: muted),
                     const SizedBox(width: 4),
                     Text(
-                      'عرض دون إنترنت',
+                      'عرض أوفلاين',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -1197,7 +1200,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          const SizedBox(height: 3),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1236,9 +1239,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     }
                     final vKey = '${v.surahId}:${v.num}';
                     final stopKey = services.cache.getStopHighlightKey();
+                    final isMarkedStop = stopKey == vKey;
                     final active = playingAyahKey == vKey ||
                         _searchHighlightKey == vKey ||
-                        stopKey == vKey;
+                        isMarkedStop;
                     widgets.add(
                       GestureDetector(
                         onTapUp: (details) =>
@@ -1248,9 +1252,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 3),
                           decoration: BoxDecoration(
-                            color: active
-                                ? colors.gold.withValues(alpha: 0.24)
-                                : Colors.transparent,
+                            color: isMarkedStop
+                                ? _kMushafStopRed.withValues(alpha: 0.14)
+                                : active
+                                    ? colors.gold.withValues(alpha: 0.18)
+                                    : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1273,14 +1279,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
-          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          const SizedBox(height: 3),
           const SizedBox(height: 7),
-          _buildArabicPageBadge(
-            pageNumber,
-            ink,
-            ornament,
-            colors.main,
-            tone == _ReaderTone.night,
+          Align(
+            alignment: pageNumber.isOdd
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: _buildArabicPageBadge(
+              pageNumber,
+              ink,
+              ornament,
+              colors.main,
+              tone == _ReaderTone.night,
+              isKhatmaPage: services.settings.khatmaPages.contains(pageNumber),
+            ),
           ),
         ],
       ),
@@ -1326,7 +1338,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'تهيئة صفحة المصحف ' + _arabicDigits(pageNumber),
+                  'تهيئة صفحة المصحف ${_arabicDigits(pageNumber)}',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
               ],
@@ -1368,7 +1380,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       ),
                       Text(
-                        'الجزء ${page.juz}',
+                        'الجزء ${_arabicDigits(page.juz)}  •  الحزب ${_arabicDigits(hizbNumberForVerse(page.firstVerse?.surahId ?? 1, page.firstVerse?.num ?? 1))}',
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: muted,
@@ -1381,7 +1393,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+              const SizedBox(height: 3),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
@@ -1389,6 +1401,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     builder: (context, constraints) => _buildPageBody(
                       page: page,
                       height: constraints.maxHeight,
+                      maxWidth: constraints.maxWidth,
                       ink: ink,
                       ornament: ornament,
                       paper: _backgroundForTone(tone),
@@ -1402,14 +1415,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
-              Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+              const SizedBox(height: 3),
               const SizedBox(height: 7),
-              _buildArabicPageBadge(
-                page.pageNumber,
-                ink,
-                ornament,
-                colors.main,
-                tone == _ReaderTone.night,
+              Align(
+                alignment: page.pageNumber.isOdd
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: _buildArabicPageBadge(
+                  page.pageNumber,
+                  ink,
+                  ornament,
+                  colors.main,
+                  tone == _ReaderTone.night,
+                  isKhatmaPage: services.settings.khatmaPages.contains(page.pageNumber),
+                ),
               ),
             ],
           ),
@@ -1421,8 +1440,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
-    final colors = context.appColors;
-    final tone = _effectiveTone(colors);
+    final tone = _effectiveTone(context.appColors);
+    final colors = _monoColors(tone);
     final pageBackground = _backgroundForTone(tone);
     final topPad = systemTopInset(context);
     final bottomPad = systemBottomInset(context);
@@ -1451,20 +1470,25 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 child: PageView.builder(
                   controller: _controller,
                   allowImplicitScrolling: true,
-                  physics: const _FeatherMushafPhysics(
-                    parent: ClampingScrollPhysics(),
+                  dragStartBehavior: DragStartBehavior.down,
+                  physics: const BouncingScrollPhysics(
+                    parent: PageScrollPhysics(),
                   ),
                   itemCount: 604,
                   onPageChanged: (index) {
                     final pageNumber = index + 1;
-                    setState(() {
-                      _currentPage = pageNumber;
-                      _selectedVerse = null;
-                      _selectedAnchor = null;
-                      _searchHighlightKey = null;
-                    });
-                    services.settings.setLastPage(pageNumber);
-                    services.settings.recordPageRead();
+                    _currentPage = pageNumber;
+                    _currentPageNotifier.value = pageNumber;
+                    if (_selectedVerse != null ||
+                        _selectedAnchor != null ||
+                        _searchHighlightKey != null) {
+                      setState(() {
+                        _selectedVerse = null;
+                        _selectedAnchor = null;
+                        _searchHighlightKey = null;
+                      });
+                    }
+                    _scheduleSaveProgress(pageNumber, services);
                   },
                   itemBuilder: (context, index) => RepaintBoundary(
                     child: _buildPage(
@@ -1569,7 +1593,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             onPressed: services.audio.stop,
                             icon: const Icon(
                               Icons.stop_circle_outlined,
-                              color: Color(0xFFB33A3A),
+                              color: Color(0xFF9F2A2A),
                               size: 26,
                             ),
                           ),
@@ -1604,14 +1628,49 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         icon: Icon(Icons.arrow_forward_rounded, color: colors.text),
                       ),
                       Expanded(
-                        child: Text(
-                          'صفحة $_currentPage / 604',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                            color: colors.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _currentPageNotifier,
+                          builder: (_, pageNum, __) => Text(
+                            'صفحة $pageNum / 604',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                              color: colors.text,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'الذهاب إلى الفاصل',
+                        onPressed: () {
+                          final stopKey = services.cache.getStopHighlightKey();
+                          final stopVerse = services.repo.verseByKey(stopKey);
+                          if (stopVerse == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'لم تضع فاصلاً بعد — انقر على أي آية واختر «فاصل»',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          _jumpToPage(stopVerse.page);
+                          setState(() => _searchHighlightKey = stopKey);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'تم الانتقال إلى الفاصل: سورة ${stopVerse.surahName} — آية ${stopVerse.num}',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: Icon(
+                          Icons.push_pin_rounded,
+                          color: services.cache.getStopHighlightKey() != null
+                              ? colors.gold
+                              : colors.muted,
                         ),
                       ),
                       IconButton(
@@ -1622,17 +1681,22 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           color: colors.main,
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'تحديد صفحة للختمة',
-                        onPressed: () async {
-                          await services.settings.toggleKhatmaPage(_currentPage);
-                          if (mounted) setState(() {});
-                        },
-                        icon: Icon(
-                          services.settings.khatmaPages.contains(_currentPage)
-                              ? Icons.verified_rounded
-                              : Icons.bookmark_border_rounded,
-                          color: colors.gold,
+                      ValueListenableBuilder<int>(
+                        valueListenable: _currentPageNotifier,
+                        builder: (_, pageNum, __) => IconButton(
+                          tooltip: 'تحديد صفحة للختمة',
+                          onPressed: () async {
+                            await services.settings.toggleKhatmaPage(pageNum);
+                            if (mounted) setState(() {});
+                          },
+                          icon: Icon(
+                            services.settings.khatmaPages.contains(pageNum)
+                                ? Icons.verified_rounded
+                                : Icons.bookmark_border_rounded,
+                            color: services.settings.khatmaPages.contains(pageNum)
+                                ? _kMushafStopRed
+                                : colors.gold,
+                          ),
                         ),
                       ),
                     ],
@@ -1661,20 +1725,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       // Clean Arabic-only page indicator in ornate frame (slider removed)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: _buildArabicPageBadge(
-                          _currentPage,
-                          _inkForTone(tone),
-                          _ornamentForTone(tone),
-                          colors.main,
-                          tone == _ReaderTone.night,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _currentPageNotifier,
+                          builder: (_, pageNum, __) => _buildArabicPageBadge(
+                            pageNum,
+                            _inkForTone(tone),
+                            _ornamentForTone(tone),
+                            colors.main,
+                            tone == _ReaderTone.night,
+                          ),
                         ),
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _toneDot(
-                            _ReaderTone.parchment,
-                            const Color(0xFFFCF7EB),
+                            _ReaderTone.pure,
+                            const Color(0xFFFFFEFC),
                             'نهاري',
                             tone,
                             colors,
@@ -1682,7 +1749,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           const SizedBox(width: 10),
                           _toneDot(
                             _ReaderTone.night,
-                            const Color(0xFF191919),
+                            const Color(0xFF1B1B1B),
                             'ليلي',
                             tone,
                             colors,
@@ -1750,7 +1817,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 spacing: 4,
                                 children: [1, 3, 5, 0].map((m) {
                                   final active = repeat == m;
-                                  final lbl = m == 0 ? '∞' : '${m}×';
+                                  final lbl = m == 0 ? '∞' : '$m×';
                                   return InkWell(
                                     borderRadius: BorderRadius.circular(10),
                                     onTap: () {
@@ -1779,7 +1846,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
                                           color: active
-                                              ? Colors.white
+                                              ? (colors.isDark
+                                                  ? Colors.black
+                                                  : Colors.white)
                                               : colors.text,
                                         ),
                                       ),
@@ -1816,6 +1885,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() => _toneOverride = selectedTone);
+        final services = _services;
+        if (services != null) {
+          unawaited(services.settings.setReaderToneDefault(
+            selectedTone == _ReaderTone.night ? 'night' : 'pure',
+          ));
+        }
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -1855,6 +1930,65 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
+
+class _MushafPageNumberPainter extends CustomPainter {
+  final Color color;
+  final Color fill;
+  const _MushafPageNumberPainter({required this.color, required this.fill});
+
+  Path _frame(Size size, {double inset = 0}) {
+    final left = inset + 2.5;
+    final right = size.width - inset - 2.5;
+    final top = inset + 2.5;
+    final bottom = size.height - inset - 2.5;
+    final mid = (top + bottom) / 2;
+    final center = size.width / 2;
+    return Path()
+      ..moveTo(left + 8, mid)
+      ..cubicTo(left - 1, mid - 6, left + 1, top + 1, left + 13, top + 1)
+      ..quadraticBezierTo(center, top - 1, right - 13, top + 1)
+      ..cubicTo(right - 1, top + 1, right + 1, mid - 6, right - 8, mid)
+      ..cubicTo(right + 1, mid + 6, right - 1, bottom - 1, right - 13, bottom - 1)
+      ..quadraticBezierTo(center, bottom + 1, left + 13, bottom - 1)
+      ..cubicTo(left + 1, bottom - 1, left - 1, mid + 6, left + 8, mid)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outer = _frame(size);
+    canvas.drawPath(outer, Paint()..color = fill);
+    canvas.drawPath(outer, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0);
+    canvas.drawPath(_frame(size, inset: 2.2), Paint()
+      ..color = color.withValues(alpha: 0.58)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.55);
+    final mid = size.height / 2;
+    final flourish = Paint()
+      ..color = color.withValues(alpha: 0.82)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.75
+      ..strokeCap = StrokeCap.round;
+    for (final rightSide in [false, true]) {
+      final x = rightSide ? size.width - 9.0 : 9.0;
+      final direction = rightSide ? -1.0 : 1.0;
+      final curl = Path()
+        ..moveTo(x, mid - 5)
+        ..quadraticBezierTo(x + direction * 5, mid - 2, x, mid)
+        ..quadraticBezierTo(x + direction * 5, mid + 2, x, mid + 5);
+      canvas.drawPath(curl, flourish);
+      canvas.drawCircle(Offset(x + direction * 4, mid), 1.05,
+        Paint()..color = color.withValues(alpha: 0.9));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MushafPageNumberPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.fill != fill;
+}
 
 class _ToolbarArrowPainter extends CustomPainter {
   final Color color;

@@ -13,7 +13,7 @@ on:
         required: false
         default: "إصدار كامل متوافق مع تحديثات Shorebird OTA."
       publish_to_taaa_apk:
-        description: "Publish APK & AAB to royalmohand44-arch/TAAA-APK"
+        description: "Also publish the APK & AAB to the TAAA-APK mirror (the source release is always published)"
         type: boolean
         required: false
         default: false
@@ -23,9 +23,9 @@ on:
         required: false
         default: true
       expected_sha256:
-        description: "Optional expected Signer #1 SHA-256 fingerprint to verify continuity with prior published APK"
+        description: "Verified current release Signer #1 SHA-256 fingerprint (change only during an intentional signing-key rotation)"
         required: false
-        default: ""
+        default: "2e32c2d03d092dd8827861895c76ea07348c9c19136bf8950a39b56127e19948"
 
 concurrency:
   group: shorebird-full-release
@@ -319,7 +319,14 @@ jobs:
           ARGS+=(-- --no-tree-shake-icons)
 
           echo "Running: shorebird ${ARGS[*]}"
-          shorebird "${ARGS[@]}"
+          if ! shorebird "${ARGS[@]}" > /tmp/sb_build.log 2>&1; then
+            cat /tmp/sb_build.log
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=shorebird_build::$line"
+            done <<< "$(tail -n 15 /tmp/sb_build.log)"
+            exit 70
+          fi
+          cat /tmp/sb_build.log
 
       - name: Prepare & verify release artifacts (APK and AAB both required)
         id: meta
@@ -394,7 +401,22 @@ jobs:
             echo "- **Fingerprint Match:** Not checked (expected_sha256 omitted)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-          "$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk)"
+          printf '%s\n' "$BADGING" | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+          PKG_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
+          if ! printf '%s' "$PKG_LINE" | grep -q "name='app.mr1.taaa'"; then
+            echo "::error::Unexpected Android application ID: $PKG_LINE"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionCode='${BUILD}'"; then
+            echo "::error::APK versionCode does not match expected build ${BUILD}: $PKG_LINE"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionName='${VERSION}'"; then
+            echo "::error::APK versionName does not match expected version ${VERSION}: $PKG_LINE"
+            exit 1
+          fi
+          echo "Verified package ID, versionName and versionCode for in-place Android update."
           ls -lh out/
 
       - name: Upload verified artifacts
@@ -404,44 +426,76 @@ jobs:
           path: out/
           retention-days: 90
 
-      - name: Publish release to TAA'A and optional TAAA-APK mirror
+      - name: Publish direct APK release in this repository
         if: ${{ inputs.dry_run != true }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          REMOTE_GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
-          PUBLISH_TO_TAAA_APK: ${{ inputs.publish_to_taaa_apk }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           VERSION: ${{ steps.meta.outputs.version }}
           BUILD: ${{ steps.meta.outputs.build }}
           NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
           TAG="v${VERSION}"
-          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\\n- %s\\n- تطوير وتصميم: **MR1 | مهند**\\n" "$VERSION" "$BUILD" "$NOTES")"
-          ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
+          BODY="$(cat <<EOF
+          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
 
-          publish_release() {
-            local target_repo="$1"
-            local token="$2"
-            if GH_TOKEN="$token" gh release view "$TAG" --repo "$target_repo" >/dev/null 2>&1; then
-              GH_TOKEN="$token" gh release upload "$TAG" $ASSETS --repo "$target_repo" --clobber
-              GH_TOKEN="$token" gh release edit "$TAG" --repo "$target_repo" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
-            else
-              GH_TOKEN="$token" gh release create "$TAG" $ASSETS \
-                --repo "$target_repo" \
-                --title "طاعة | TAA'A v${VERSION}" \
-                --notes "$BODY" \
-                --latest
-            fi
-          }
+          ${NOTES}
 
-          # The app's built-in download URL always points to this repository.
-          publish_release "$GITHUB_REPOSITORY" "$GH_TOKEN"
-
-          # Mirror to TAAA-APK only when its scoped token is configured.
-          if [ "$PUBLISH_TO_TAAA_APK" = "true" ] && [ -n "$REMOTE_GH_TOKEN" ]; then
-            publish_release "royalmohand44-arch/TAAA-APK" "$REMOTE_GH_TOKEN"
-          elif [ "$PUBLISH_TO_TAAA_APK" = "true" ]; then
-            echo "::warning::TAAA-APK mirror requested but TAAA_APK_REPO_TOKEN is absent; source release is available."
+          ### تحميل أندرويد مباشر
+          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
+          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
+          - نسخة Google Play: **app-release.aab**
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )"
+          ASSETS=(out/MR1-TAAA.apk out/app-release.aab)
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
           else
-            echo "::notice::Source release published; external mirror was not requested."
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --repo "$REPO" \
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
+              --notes "$BODY" \
+              --latest
+          fi
+          echo "::notice::DIRECT_LATEST_TAG=${TAG}"
+
+      - name: Publish Release to royalmohand44-arch/TAAA-APK (optional)
+        if: ${{ inputs.publish_to_taaa_apk == true && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD: ${{ steps.meta.outputs.build }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::TAAA_APK_REPO_TOKEN secret (scoped fine-grained PAT with Contents write on TAAA-APK only) is required to publish."
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          BODY="$(cat <<EOF
+          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
+
+          ${NOTES}
+
+          ### تحميل أندرويد مباشر
+          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
+          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
+          - نسخة Google Play: **app-release.aab**
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )"
+          ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
+          if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
+            gh release edit "$TAG" --repo royalmohand44-arch/TAAA-APK --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+          else
+            gh release create "$TAG" $ASSETS \
+              --repo royalmohand44-arch/TAAA-APK \
+              --title "طاعة | TAA'A v${VERSION}" \
+              --notes "$BODY" \
+              --latest
           fi

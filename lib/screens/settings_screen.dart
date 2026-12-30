@@ -1,50 +1,20 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
-import '../services/backup_service.dart';
-import '../services/settings_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
+import 'main_shell.dart';
+import 'onboarding_screen.dart';
 import 'voice_dhikr_screen.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _confirmResetPrefs(
-      BuildContext context, SettingsService settings) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('إعادة ضبط التفضيلات؟'),
-        content: const Text(
-          'سيتم إعادة ضبط المظهر وحجم الخط وخيارات القراءة والسبحة فقط.\nلن تُحذف الآيات المحفوظة أو سجل الصلاة أو تقدم الختمة.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('إعادة الضبط'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await settings.resetDisplayPreferences();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تمت إعادة ضبط التفضيلات بنجاح')),
-        );
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +22,19 @@ class SettingsScreen extends StatelessWidget {
     final settings = services.settings;
     final c = context.appColors;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text(
+            'الإعدادات',
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+            ),
+          ),
+        ),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
@@ -82,7 +63,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'لون الهوية البصرية',
+                    'الهوية الرسمية: الياقوتي والكحلي',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -90,19 +71,51 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      _paletteChip(settings, AppPalette.emerald, 'الأسود الهادئ',
-                          const Color(0xFF282A30)),
-                      _paletteChip(settings, AppPalette.royal, 'الملكي',
-                          const Color(0xFF1D4E89)),
-                      _paletteChip(settings, AppPalette.amber, 'الكهرماني',
-                          const Color(0xFF9A5B13)),
-                      _paletteChip(settings, AppPalette.plum, 'الأرجواني',
-                          const Color(0xFF6A3D7A)),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: c.cardElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: c.line),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final entry in const [
+                          (TaaaBrand.darkWine, 'نبيذ داكن'),
+                          (TaaaBrand.royalBurgundy, 'عنّابي ملكي'),
+                          (TaaaBrand.roseGold, 'ذهب وردي'),
+                          (TaaaBrand.dustyRose, 'وردي مغبر'),
+                        ])
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  decoration: BoxDecoration(
+                                    color: entry.$1,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.line,
+                                      width: 1.0,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  entry.$2,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   LuxuryToggleTile(
@@ -185,8 +198,8 @@ class SettingsScreen extends StatelessWidget {
                 title: 'الصلاة والتنبيهات',
                 children: [
                   LuxuryToggleTile(
-                    title: 'تفعيل الأذان والتنبيهات',
-                    subtitle: 'تنبيهات الصلاة والأذكار في الخلفية',
+                    title: 'تفعيل الأذان والإشعارات',
+                    subtitle: 'تنبيهات دقيقة في الخلفية لكل صلاة',
                     icon: Icons.notifications_active_rounded,
                     value: settings.notifEnabled,
                     onChanged: (v) async {
@@ -202,7 +215,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'تشغيل صوت الأذان',
-                    subtitle: 'تشغيل صوت الأذان مع تنبيهات الصلاة',
+                    subtitle: 'إشعارات بصوت المؤذن المختار',
                     icon: Icons.volume_up_rounded,
                     value: settings.notifSound,
                     onChanged: (v) async {
@@ -352,7 +365,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'أذكار ما بعد الصلاة',
-                    subtitle: 'تذكير تلقائي بعد دخول وقت كل صلاة بـ 10 دقائق',
+                    subtitle: 'تذكير تلقائي بعد كل أذان بـ 10 دقائق',
                     icon: Icons.mosque_rounded,
                     value: settings.afterPrayerAdhkarReminder,
                     onChanged: (v) async {
@@ -427,8 +440,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_left_rounded),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const VoiceDhikrScreen(),
+                      AppSmoothRoute(
+                        page: const VoiceDhikrScreen(),
                       ),
                     ),
                   ),
@@ -447,7 +460,7 @@ class SettingsScreen extends StatelessWidget {
                   return _sectionCard(
                     c: c,
                     icon: Icons.system_update_rounded,
-                    title: 'تحديثات التطبيق',
+                    title: 'التحديثات الذكية (OTA)',
                     children: [
                       Row(
                         children: [
@@ -468,7 +481,7 @@ class SettingsScreen extends StatelessWidget {
                                   upd.statusMessage ??
                                       (upd.isShorebirdAvailable
                                           ? 'يتم تنزيل التحسينات الصغيرة تلقائياً وتطبيقها عند إعادة فتح التطبيق.'
-                                          : 'التحديثات الداخلية غير متاحة في هذه النسخة؛ استخدم ملف APK للحصول على إصدار أحدث.'),
+                                          : 'هذه النسخة تعتمد حالياً على التحديث الكامل عبر APK حتى اكتمال ربط Shorebird.'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isReady ? c.gold : c.muted,
@@ -512,6 +525,72 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
+              // Quick actions: replay interactive spotlight tour & permissions setup
+              _sectionCard(
+                c: c,
+                icon: Icons.explore_rounded,
+                title: 'المساعدة والأذونات',
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: c.soft,
+                      foregroundColor: c.gold,
+                      child: const Icon(Icons.touch_app_rounded, size: 20),
+                    ),
+                    title: const Text(
+                      'إعادة الجولة التعريفية داخل التطبيق',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      'عرض الإشارة على كل أيقونة وتبويب خطوة بخطوة',
+                      style: TextStyle(fontSize: 12, color: c.muted),
+                    ),
+                    trailing: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 15,
+                      color: c.muted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                      MainShell.replayTourTrigger.value++;
+                    },
+                  ),
+                  Divider(color: c.line, height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: c.soft,
+                      foregroundColor: c.main,
+                      child:
+                          const Icon(Icons.verified_user_rounded, size: 20),
+                    ),
+                    title: const Text(
+                      'معالج ضبط الأذونات والموقع',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      'الإشعارات، العرض فوق التطبيقات، البطارية، والموقع',
+                      style: TextStyle(fontSize: 12, color: c.muted),
+                    ),
+                    trailing: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 15,
+                      color: c.muted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        AppSmoothRoute(
+                          page:
+                              const OnboardingScreen(returnToCaller: true),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
               // 6. About & Developer Card (MR1 | مهند)
               Container(
                 padding: const EdgeInsets.all(18),
@@ -521,8 +600,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF282A30), const Color(0xFF212328)]
-                        : [const Color(0xFF282A30), const Color(0xFF212328)],
+                        ? [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)]
+                        : [const Color(0xFF6E1B2E), const Color(0xFF2E0D16)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -547,7 +626,7 @@ class SettingsScreen extends StatelessWidget {
                               height: 52,
                               color: Colors.white.withValues(alpha: 0.14),
                               child: const Icon(Icons.mosque_rounded,
-                                  color: Color(0xFFEFC87B)),
+                                  color: Color(0xFFEADCD9)),
                             ),
                           ),
                         ),
@@ -590,7 +669,7 @@ class SettingsScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           const Icon(Icons.code_rounded,
-                              color: Color(0xFFEFC87B), size: 18),
+                              color: Color(0xFFEADCD9), size: 18),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Column(
@@ -607,7 +686,7 @@ class SettingsScreen extends StatelessWidget {
                                 Text(
                                   AppInfo.developer,
                                   style: TextStyle(
-                                    color: Color(0xFFEFC87B),
+                                    color: Color(0xFFEADCD9),
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -645,59 +724,8 @@ class SettingsScreen extends StatelessWidget {
           );
         },
       ),
+    ),
     );
-  }
-
-  Future<void> _showRestoreDialog(
-    BuildContext context,
-    AppServices services,
-  ) async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('استعادة نسخة احتياطية'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 6,
-          decoration: const InputDecoration(
-            hintText: 'الصق نص النسخة الاحتياطية (JSON) هنا…',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('استعادة'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && ctrl.text.trim().isNotEmpty && context.mounted) {
-      try {
-        await BackupService.restoreFromJson(
-          rawJson: ctrl.text,
-          settings: services.settings,
-          cache: services.cache,
-        );
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تمت استعادة بياناتك بنجاح')),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر الاستعادة: $e')),
-          );
-        }
-      }
-    }
-    ctrl.dispose();
   }
 
   Widget _sectionCard({
@@ -734,33 +762,4 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _paletteChip(
-      SettingsService settings, AppPalette palette, String label, Color dot) {
-    final active = settings.palette == palette;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      avatar: CircleAvatar(backgroundColor: dot, radius: 8),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      onSelected: (_) => settings.setPalette(palette),
-    );
-  }
-
-  Widget _toneChip(
-      SettingsService settings, String value, String label, AppColors c) {
-    final active = settings.readerToneDefault == value;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      selectedColor: c.main,
-      label: Text(
-        label,
-        style: TextStyle(
-          color: active ? Colors.white : c.text,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      onSelected: (_) => settings.setReaderToneDefault(value),
-    );
-  }
 }

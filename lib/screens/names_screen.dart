@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class NamesScreen extends StatefulWidget {
   const NamesScreen({super.key});
@@ -23,7 +24,9 @@ class _NamesScreenState extends State<NamesScreen> {
           n.meaning.contains(_query.trim());
     }).toList();
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('أسماء الله الحسنى')),
       body: Column(
         children: [
@@ -39,13 +42,13 @@ class _NamesScreenState extends State<NamesScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 14),
                   scrimColors: [
-                    const Color(0xFF0A1D17).withValues(alpha: 0.45),
-                    const Color(0xFF04120E).withValues(alpha: 0.88),
+                    const Color(0xFF3D121E).withValues(alpha: 0.45),
+                    const Color(0xFF2E0D16).withValues(alpha: 0.88),
                   ],
                   child: Row(
                     children: [
                       const Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFFEFC87B), size: 22),
+                          color: Color(0xFFEADCD9), size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -109,11 +112,7 @@ class _NamesScreenState extends State<NamesScreen> {
                     ),
                     title: Text(
                       n.name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: c.main,
-                      ),
+                      style: AppTextStyles.heritageTitle(c.main, size: 20),
                     ),
                     subtitle: Text(
                       n.meaning,
@@ -126,6 +125,7 @@ class _NamesScreenState extends State<NamesScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' show Color;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -20,7 +19,7 @@ const String kAzanSilentChannelId = 'taaa_azan_silent_v2';
 const String kPrePrayerChannelId = 'taaa_pre_prayer_v1';
 const String kAdhkarChannelId = 'taaa_adhkar_v1';
 const String kFastingChannelId = 'taaa_fasting_v1';
-const Color _kNotifAccent = Color(0xFF282A30);
+const Color _kNotifAccent = Color(0xFF6E1B2E);
 const String kLegacyAlarmManagerCleanupKey = 'taaa_legacy_alarm_mgr_cleanup_v1';
 
 @pragma('vm:entry-point')

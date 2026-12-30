@@ -133,7 +133,58 @@ class PrayerService {
     }
   }
 
-  /// Request GPS location via `geolocator` and persist coordinates.
+  /// Infer the most accurate regional prayer calculation method for a location.
+  static String recommendedCalcMethod(double lat, double lng, {String? tz}) {
+    if (tz != null) {
+      if (tz == 'Asia/Riyadh') return 'ummAlQura';
+      if (tz == 'Asia/Dubai') return 'dubai';
+      if (tz == 'Asia/Kuwait') return 'kuwait';
+      if (tz == 'Asia/Qatar' || tz == 'Asia/Bahrain') return 'qatar';
+      if (tz == 'Africa/Cairo' ||
+          tz == 'Africa/Khartoum' ||
+          tz == 'Africa/Tripoli') {
+        return 'egyptian';
+      }
+      if (tz.startsWith('America/')) return 'northAmerica';
+      if (tz.startsWith('Europe/') || tz.startsWith('Asia/')) {
+        return 'muslimWorldLeague';
+      }
+    }
+    // Geographic fallback bounds when timezone is unavailable (e.g. GPS)
+    if (lat >= 15.0 && lat <= 33.5 && lng >= 9.0 && lng <= 36.5) {
+      return 'egyptian';
+    }
+    if (lat >= 16.0 && lat <= 32.5 && lng >= 34.5 && lng <= 55.5) {
+      if (lng >= 51.0 && lat >= 22.5 && lat <= 26.5) return 'dubai';
+      if (lng >= 46.5 && lng <= 49.0 && lat >= 28.5 && lat <= 30.5) {
+        return 'kuwait';
+      }
+      if (lng >= 50.6 && lng <= 51.8 && lat >= 24.4 && lat <= 26.3) {
+        return 'qatar';
+      }
+      return 'ummAlQura';
+    }
+    if (lng < -30.0) return 'northAmerica';
+    if (lat >= 5.0 && lat <= 37.0 && lng >= 60.0 && lng <= 95.0) {
+      return 'karachi';
+    }
+    return 'muslimWorldLeague';
+  }
+
+  /// Apply a city preset and automatically select the matching calculation method.
+  Future<void> applyCityPreset(CityPreset city) async {
+    final method = recommendedCalcMethod(city.lat, city.lng, tz: city.timezone);
+    await settings.setLocation(
+      name: city.name,
+      latitude: city.lat,
+      longitude: city.lng,
+      gps: false,
+    );
+    await settings.setCalcMethod(method);
+  }
+
+  /// Request GPS location via `geolocator`, resolve nearest city name &
+  /// regional calculation method, and persist everything immediately.
   Future<bool> detectGpsLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -149,15 +200,41 @@ class PrayerService {
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 10),
+          timeLimit: Duration(seconds: 12),
         ),
       );
+
+      // Snap display name to nearest known city when within 80 km for cleaner UI
+      CityPreset? nearest;
+      double bestMeters = double.infinity;
+      for (final city in kCities) {
+        final d = Geolocator.distanceBetween(
+          pos.latitude,
+          pos.longitude,
+          city.lat,
+          city.lng,
+        );
+        if (d < bestMeters) {
+          bestMeters = d;
+          nearest = city;
+        }
+      }
+      final label = (nearest != null && bestMeters <= 80000)
+          ? nearest.name
+          : 'موقعي الحالي (GPS)';
+      final method = recommendedCalcMethod(
+        pos.latitude,
+        pos.longitude,
+        tz: (nearest != null && bestMeters <= 120000) ? nearest.timezone : null,
+      );
+
       await settings.setLocation(
-        name: 'موقعي الحالي (GPS)',
+        name: label,
         latitude: pos.latitude,
         longitude: pos.longitude,
         gps: true,
       );
+      await settings.setCalcMethod(method);
       return true;
     } catch (_) {
       return false;

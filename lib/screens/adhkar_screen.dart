@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
+import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
-import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 /// Primary 4 Adhkar definitions mapped to authentic Hisn Al-Muslim chapters
 /// and user-supplied verified Pexels WebP photographs.
@@ -103,12 +105,15 @@ Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
   if (found == null) return;
   final selected = found;
   final services = AppServices.of(context);
-  final items = services.repo.hisn
-      .where((h) => h.normalizedName == selected.hisnNormalizedName)
-      .toList();
+  final items = organizeAdhkarItems(
+    selected.hisnNormalizedName,
+    services.repo.hisn
+        .where((h) => h.normalizedName == selected.hisnNormalizedName)
+        .toList(),
+  );
   await Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => AdhkarChapterScreen(
+    AppSmoothRoute(
+      page: AdhkarChapterScreen(
         title: selected.title,
         items: items,
         heroAsset: selected.assetPath,
@@ -161,7 +166,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           (e) => _HisnChapter(
             normalizedName: e.key,
             displayName: e.value.first.normalizedName,
-            items: e.value,
+            items: organizeAdhkarItems(e.key, e.value),
             isDua: _isDuaChapter(e.key),
           ),
         )
@@ -178,8 +183,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }) async {
     final doneSet = _completedByChapter.putIfAbsent(chapterKey, () => <int>{});
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AdhkarChapterScreen(
+      AppSmoothRoute(
+        page: AdhkarChapterScreen(
           title: title,
           items: items,
           heroAsset: heroAsset,
@@ -206,9 +211,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     // Group primary 4 from authentic Hisn Al-Muslim entries.
     final primaryLists = <String, List<HisnItem>>{};
     for (final card in _kPrimaryCards) {
-      primaryLists[card.key] = allHisn
-          .where((h) => h.normalizedName == card.hisnNormalizedName)
-          .toList();
+      primaryLists[card.key] = organizeAdhkarItems(
+        card.hisnNormalizedName,
+        allHisn
+            .where((h) => h.normalizedName == card.hisnNormalizedName)
+            .toList(),
+      );
     }
 
     // Unified remaining chapters (no splitting, no filtering, zero counts).
@@ -239,11 +247,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   children: [
                     Text(
                       'الأذكار والأدعية',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        color: c.text,
-                      ),
+                      style: AppTextStyles.screenTitle(c.text, size: 23),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -420,7 +424,9 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return Material(
+    return AppPressScale(
+      scale: 0.985,
+      child: Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -443,13 +449,13 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: c.isDark ? 0.28 : 0.10),
-              blurRadius: 12,
+              blurRadius: 8,
               offset: const Offset(0, 5),
             ),
           ],
           scrimColors: [
-            const Color(0xFF1A1B1E).withValues(alpha: 0.32),
-            const Color(0xFF1A1B1E).withValues(alpha: 0.86),
+            const Color(0xFF2E0D16).withValues(alpha: 0.32),
+            const Color(0xFF2E0D16).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,17 +469,17 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD4AF37).withValues(alpha: 0.92),
+                        color: const Color(0xFF6E1B2E).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: const Color(0xFFFFE59A),
+                          color: const Color(0xFFEADCD9),
                           width: 0.8,
                         ),
                       ),
                       child: Text(
                         countLabel,
                         style: const TextStyle(
-                          color: Color(0xFF1A1405),
+                          color: Color(0xFFEADCD9),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -484,7 +490,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                   Icon(
                     fallbackIcon,
                     size: 16,
-                    color: const Color(0xFFEFC87B),
+                    color: const Color(0xFFEADCD9),
                   ),
                 ],
               ),
@@ -496,11 +502,10 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      shadows: [
+                    style: AppTextStyles.cardTitle(
+                      Colors.white,
+                      size: 14.5,
+                      shadows: const [
                         Shadow(
                           color: Colors.black54,
                           blurRadius: 6,
@@ -526,58 +531,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String trailing;
-  final bool goldAccent;
-
-  const _SectionHeader({
-    required this.icon,
-    required this.title,
-    required this.trailing,
-    this.goldAccent = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.appColors;
-    final accent = goldAccent ? c.gold : c.main;
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 17, color: accent),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: c.text,
-            ),
-          ),
-        ),
-        Text(
-          trailing,
-          style: TextStyle(
-            fontSize: 12,
-            color: c.muted,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -603,7 +557,9 @@ class _ChapterRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final complete = itemCount > 0 && doneCount >= itemCount;
-    return Card(
+    return AppPressScale(
+      scale: 0.985,
+      child: Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -639,6 +595,7 @@ class _ChapterRowCard extends StatelessWidget {
           size: 14,
           color: c.muted,
         ),
+      ),
       ),
     );
   }
@@ -706,6 +663,15 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
     super.dispose();
   }
 
+  String _arabicNumber(int value) {
+    const digits = '٠١٢٣٤٥٦٧٨٩';
+    return value
+        .toString()
+        .split('')
+        .map((digit) => digits[int.parse(digit)])
+        .join();
+  }
+
   void _resetAll() {
     setState(() {
       _left.clear();
@@ -721,7 +687,9 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
     final total = widget.items.length;
     final progress = total == 0 ? 0.0 : (_done.length / total).clamp(0.0, 1.0);
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
@@ -769,7 +737,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: ListView.builder(
         controller: _scroll,
         padding: EdgeInsets.fromLTRB(
           14,
@@ -777,20 +745,24 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           14,
           28 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: Column(
-          children: List.generate(widget.items.length, (i) {
+        itemCount: widget.items.length,
+        itemBuilder: (context, i) {
                 final item = widget.items[i];
                 final target = item.count <= 0 ? 1 : item.count;
                 final left = _left[i] ?? target;
                 final done = left <= 0;
-                final read = (target - left).clamp(0, target);
+                final virtue = adhkarVirtueFor(item);
 
                 return Padding(
                   key: _itemKeys[i],
                   padding: EdgeInsets.only(
                     bottom: i == widget.items.length - 1 ? 0 : 10,
                   ),
-                  child: Card(
+                  child: AppEntrance(
+                    index: i,
+                    child: AppPressScale(
+                      scale: 0.985,
+                      child: Card(
                     margin: EdgeInsets.zero,
                     color: done ? c.soft : c.card,
                     child: InkWell(
@@ -823,20 +795,36 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                         children: [
                           Text(
                             item.content,
-                            style: TextStyle(
-                              color: c.text,
-                              fontSize: 16.5,
-                              height: 1.9,
-                              fontWeight: FontWeight.w500,
+                            style: AppTextStyles.editorialReading(
+                              c.text,
+                              size: 16,
+                              height: 1.92,
                             ),
                           ),
-                          if (item.source.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              item.source,
-                              style: TextStyle(
-                                color: c.muted,
-                                fontSize: 11.5,
+                          if (virtue.isNotEmpty) ...[
+                            const SizedBox(height: 7),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'فضل الذكر: ',
+                                    style: TextStyle(
+                                      color: c.gold,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: virtue,
+                                    style: TextStyle(
+                                      color: c.text.withValues(alpha: 0.78),
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.start,
+                              style: const TextStyle(
+                                fontSize: 11.8,
                                 height: 1.5,
                               ),
                             ),
@@ -844,12 +832,38 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              LuxuryStatusBadge(
-                                label: done
-                                    ? 'تم الذكر • $target / $target'
-                                    : 'التكرار: $read / $target',
-                                active: done,
-                                icon: Icons.verified_rounded,
+                              AnimatedScale(
+                                scale: done ? 1.025 : 1.0,
+                                duration: const Duration(milliseconds: 120),
+                                curve: Curves.easeOutCubic,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 34,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: done
+                                        ? c.gold.withValues(alpha: 0.16)
+                                        : c.main.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Text(
+                                    _arabicNumber(left),
+                                    style: TextStyle(
+                                      color: done ? c.gold : c.main,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
                               const Spacer(),
                               IconButton(
@@ -870,8 +884,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                                 visualDensity: VisualDensity.compact,
                                 tooltip: 'مشاركة',
                                 onPressed: () => Share.share(
-                                  item.source.isNotEmpty
-                                      ? '${item.content}\n\n(${item.source})'
+                                  virtue.isNotEmpty
+                                      ? '${item.content}\n\nفضل الذكر: $virtue'
                                       : item.content,
                                 ),
                                 icon: Icon(Icons.share_rounded,
@@ -894,11 +908,14 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                       ),
                     ),
                   ),
+                  ),
+                  ),
                 ),
               );
-          }),
-        ),
+          
+        },
       ),
+    ),
     );
   }
 }

@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_state.dart';
@@ -8,6 +8,7 @@ import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
 import '../widgets/ambient_soft_backdrop.dart';
+import '../widgets/app_spotlight_tour.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
 import 'adhkar_screen.dart';
@@ -19,18 +20,26 @@ import 'quran_screen.dart';
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  /// Increment this from anywhere (e.g. Settings) to replay the in-app spotlight tour.
+  static final ValueNotifier<int> replayTourTrigger = ValueNotifier<int>(0);
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  static const String _tourDoneKey = 'taaa_spotlight_tour_done_v1';
+
   int _index = 0;
   bool _checkedPendingAdhan = false;
+  bool _showTour = false;
+  final List<GlobalKey> _navKeys = List.generate(5, (_) => GlobalKey());
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
   }
 
   @override
@@ -46,7 +55,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    MainShell.replayTourTrigger.removeListener(_onReplayTourRequested);
     super.dispose();
+  }
+
+  void _onReplayTourRequested() {
+    if (!mounted) return;
+    setState(() {
+      _index = 0;
+      _showTour = true;
+    });
   }
 
   @override
@@ -55,37 +73,81 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (!_checkedPendingAdhan) {
       _checkedPendingAdhan = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await _requestInitialPermissionsOnce();
         await _openPendingAdhan();
+        await _maybeShowSpotlightTour();
       });
     }
   }
 
-  /// Automatically requests notifications, exact alarms, and Android overlay
-  /// permission once on first launch so the user never has to hunt inside Settings.
-  Future<void> _requestInitialPermissionsOnce() async {
-    const flagKey = 'taaa_requested_initial_perms_v1';
+  Future<void> _maybeShowSpotlightTour() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(flagKey) == true) return;
+      if (prefs.getBool(_tourDoneKey) == true) return;
       if (!mounted) return;
-      final services = AppServices.of(context);
-      await services.notifications.requestPermissions();
-      if (Platform.isAndroid) {
-        const ch = MethodChannel('app.mr1.taaa/overlay');
-        final granted =
-            await ch.invokeMethod<bool>('canDrawOverlays') ?? false;
-        if (!granted) {
-          await ch.invokeMethod('requestOverlayPermission');
-        }
-      }
-      await services.notifications.scheduleDailyPrayers(
-        settings: services.settings,
-        prayerService: services.prayer,
-      );
-      await prefs.setBool(flagKey, true);
+      // Delay briefly so bottom nav layout rects are fully laid out
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      setState(() {
+        _index = 0;
+        _showTour = true;
+      });
     } catch (_) {}
   }
+
+  Future<void> _completeTour() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_tourDoneKey, true);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _showTour = false;
+      _index = 0;
+    });
+  }
+
+  List<SpotlightStep> _buildTourSteps() => [
+        SpotlightStep(
+          targetKey: _navKeys[0],
+          icon: Icons.home_rounded,
+          title: 'الصفحة الرئيسية',
+          description:
+              'هنا تبدأ يومك وتتابع أهم ما تحتاجه من تطبيق طاعة.',
+          onBeforeShow: () => _setTab(0),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[1],
+          icon: Icons.access_time_filled_rounded,
+          title: 'الصلاة والأذان',
+          description:
+              'تابع مواقيت الصلاة واضبط تنبيهات الأذان وإعداداته.',
+          onBeforeShow: () => _setTab(1),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[2],
+          icon: Icons.menu_book_rounded,
+          title: 'المصحف الشريف',
+          description:
+              'اقرأ القرآن من المصحف، واحفظ موضع قراءتك والفاصل الذي وصلت إليه.',
+          onBeforeShow: () => _setTab(2),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[3],
+          icon: Icons.spa_rounded,
+          title: 'الأذكار',
+          description:
+              'تصفح الأذكار اليومية وسجّل ما تقرؤه منها.',
+          onBeforeShow: () => _setTab(3),
+        ),
+        SpotlightStep(
+          targetKey: _navKeys[4],
+          icon: Icons.grid_view_rounded,
+          title: 'باقي أدوات التطبيق',
+          description:
+              'من هنا تصل إلى بقية خدمات طاعة وإعدادات التطبيق.',
+          onBeforeShow: () => _setTab(4),
+        ),
+      ];
 
   Future<void> _openPendingAdhan() async {
     try {
@@ -97,9 +159,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       final idx = (data['prayerIndex'] as int?) ?? -1;
       final now = DateTime.now();
       Navigator.of(context).push(
-        MaterialPageRoute(
+        AppSmoothRoute(
           fullscreenDialog: true,
-          builder: (_) => AdhanOverlayScreen(
+          page: AdhanOverlayScreen(
             prayerName: name,
             prayerIndex: idx,
             timeLabel: PrayerService.formatTime(now),
@@ -158,58 +220,64 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const MoreScreen(),
     ];
 
-    // Instant zero-lag tab switching while keeping scroll positions alive
+    // Zero-lag tab switching keeping scroll positions alive, with a
+    // short soft fade (180ms) on the freshly shown page only. The
+    // IndexedStack itself is never remounted, so no state is lost.
+    // Keep tab changes immediate. A full-screen opacity layer on top of the
+    // IndexedStack caused unnecessary compositing while scrolling each tab.
     final animatedPages = IndexedStack(
       index: _index,
       children: pages,
     );
 
     if (isTablet) {
-      return Scaffold(
-        backgroundColor: c.bg,
-        body: Row(
-          children: [
-            SafeArea(
-              right: false,
-              child: NavigationRail(
-                selectedIndex: _index,
-                onDestinationSelected: _setTab,
-                backgroundColor: c.card,
-                indicatorColor: c.soft,
-                labelType: NavigationRailLabelType.all,
-                destinations: _navItems
-                    .map(
-                      (it) => NavigationRailDestination(
-                        icon: Icon(it.icon),
-                        selectedIcon: Icon(it.activeIcon, color: c.main),
-                        label: Text(it.label),
+      return AmbientSoftBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: _setTab,
+                  backgroundColor: c.card,
+                  indicatorColor: c.soft,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: _navItems
+                      .map(
+                        (it) => NavigationRailDestination(
+                          icon: Icon(it.icon),
+                          selectedIcon: Icon(it.activeIcon, color: c.main),
+                          label: Text(it.label),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              VerticalDivider(width: 1, color: c.line),
+              Expanded(
+                child: Stack(
+                  children: [
+                    animatedPages,
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: bottomInset + 8),
+                        child: const MiniAudioBar(),
                       ),
-                    )
-                    .toList(),
-              ),
-            ),
-            VerticalDivider(width: 1, color: c.line),
-            Expanded(
-              child: Stack(
-                children: [
-                  animatedPages,
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: bottomInset + 8),
-                      child: const MiniAudioBar(),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: Colors.transparent,
       extendBody: true,
       body: AmbientSoftBackdrop(
         child: Stack(
@@ -276,10 +344,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     currentIndex: _index,
                     onTap: _setTab,
                     items: _navItems,
+                    itemKeys: _navKeys,
                   ),
                 ],
               ),
             ),
+
+            // Interactive in-app spotlight coach-mark tour
+            if (_showTour)
+              Positioned.fill(
+                child: AppSpotlightTour(
+                  steps: _buildTourSteps(),
+                  onComplete: _completeTour,
+                ),
+              ),
           ],
         ),
       ),

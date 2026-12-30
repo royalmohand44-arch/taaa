@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
 import '../data/prayer_calligraphy.dart';
@@ -74,33 +75,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  String _streakDaysLabel(int count) {
-    if (count == 1) return 'يوم واحد';
-    if (count == 2) return 'يومان';
-    if (count >= 3 && count <= 10) return '$count أيام';
-    return '$count يوماً';
-  }
-
-  String _countLabel(
-    int count, {
-    required String one,
-    required String two,
-    required String few,
-    required String many,
-  }) {
-    if (count == 1) return one;
-    if (count == 2) return two;
-    if (count >= 3 && count <= 10) return '$count $few';
-    return '$count $many';
-  }
-
-  String _remainingPrayersLabel(int count) {
-    if (count == 1) return 'تبقّت صلاة واحدة';
-    if (count == 2) return 'تبقّت صلاتان';
-    if (count >= 3 && count <= 10) return 'تبقّت $count صلوات';
-    return 'تبقّت $count صلاة';
-  }
-
   String _shortRemaining(Duration d) {
     final safe = d.isNegative ? Duration.zero : d;
     final h = safe.inHours;
@@ -151,16 +125,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           'طاعة',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
+                          style: AppTextStyles.brandTitle(c.text, size: 23),
                         ),
                         GestureDetector(
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const HijriScreen(),
+                            AppSmoothRoute(
+                              page: const HijriScreen(),
                             ),
                           ),
                           child: Text(
@@ -194,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       backgroundColor: c.card,
                     ),
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      AppSmoothRoute(page: const SettingsScreen()),
                     ),
                     icon: Icon(Icons.settings_rounded, color: c.text, size: 20),
                   ),
@@ -233,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Image.asset(
                             TaaaPhotos.cairoMosque,
                             fit: BoxFit.cover,
-                            alignment: const Alignment(0.0, 0.22),
+                            alignment: Alignment.center,
                             errorBuilder: (_, __, ___) =>
                                 const TaaaPhotoFallback(
                               icon: Icons.mosque_rounded,
@@ -248,11 +218,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 end: Alignment.bottomCenter,
                                 stops: const [0.0, 0.34, 0.62, 1.0],
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.24),
+                                  Colors.black.withValues(alpha: 0.28),
                                   Colors.transparent,
                                   Colors.transparent,
-                                  const Color(0xFF151619)
-                                      .withValues(alpha: 0.88),
+                                  const Color(0xFF1F080E)
+                                      .withValues(alpha: 0.90),
                                 ],
                               ),
                             ),
@@ -268,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 11, vertical: 5.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0x881A1B1E),
+                                    color: const Color(0xB31F080E),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
                                       color: Colors.white
@@ -280,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     children: [
                                       const Icon(
                                         Icons.location_on_rounded,
-                                        color: Color(0xFFE8C57A),
+                                        color: Color(0xFFEADCD9),
                                         size: 13.5,
                                       ),
                                       const SizedBox(width: 4),
@@ -300,17 +270,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 5.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xA61A1B1E),
+                                    color: const Color(0xB82E0D16),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
-                                      color: const Color(0xFFE8C57A)
+                                      color: const Color(0xFFEADCD9)
                                           .withValues(alpha: 0.50),
                                     ),
                                   ),
                                   child: Text(
                                     'متبقي ${_shortRemaining(remaining)}',
                                     style: const TextStyle(
-                                      color: Color(0xFFE8C57A),
+                                      color: Color(0xFFEADCD9),
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: [
@@ -339,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Text(
                                         'الصلاة القادمة',
                                         style: TextStyle(
-                                          color: const Color(0xFFE8C57A)
+                                          color: const Color(0xFFEADCD9)
                                               .withValues(alpha: 0.94),
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -362,10 +332,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       else
                                         Text(
                                           next.name,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800,
+                                          style: AppTextStyles.screenTitle(
+                                            Colors.white,
+                                            size: 21,
                                           ),
                                         ),
                                     ],
@@ -392,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE8C57A)
+                                        color: const Color(0xFFEADCD9)
                                             .withValues(alpha: 0.22),
                                         borderRadius:
                                             BorderRadius.circular(999),
@@ -400,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: Text(
                                         'متبقي ${PrayerService.formatCountdown(remaining)}',
                                         style: const TextStyle(
-                                          color: Color(0xFFE8C57A),
+                                          color: Color(0xFFEADCD9),
                                           fontSize: 9.8,
                                           fontWeight: FontWeight.w700,
                                           fontFeatures: [
@@ -426,8 +395,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
                     decoration: BoxDecoration(
                       color: c.isDark
-                          ? const Color(0xFF23252A)
-                          : const Color(0xFF24262B),
+                          ? const Color(0xFF3D121E)
+                          : const Color(0xFF3D121E),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.10),
@@ -461,8 +430,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Color(0xFFF2D492),
-                                            Color(0xFFD6AE5B),
+                                            Color(0xFFEADCD9),
+                                            Color(0xFFC08552),
                                           ],
                                         )
                                       : null,
@@ -486,7 +455,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         margin:
                                             const EdgeInsets.only(bottom: 3),
                                         decoration: const BoxDecoration(
-                                          color: Color(0xFF1A1B1E),
+                                          color: Color(0xFF2E0D16),
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -497,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color: isNext
-                                            ? const Color(0xFF1A1B1E)
+                                            ? const Color(0xFF2E0D16)
                                             : Colors.white70,
                                       ),
                                     ),
@@ -509,7 +478,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontSize: 10.3,
                                         fontWeight: FontWeight.w800,
                                         color: isNext
-                                            ? const Color(0xFF1A1B1E)
+                                            ? const Color(0xFF2E0D16)
                                             : Colors.white,
                                         fontFeatures: const [
                                           FontFeature.tabularFigures()
@@ -570,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.explore_rounded,
                     'القبلة',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const QiblaScreen())),
+                        AppSmoothRoute(page: const QiblaScreen())),
                     photoAsset: TaaaPhotos.kaabaQibla,
                     photoAlignment: const Alignment(0.0, 0.35),
                   ),
@@ -579,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.headphones_rounded,
                     'التلاوات',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const AudioScreen())),
+                        AppSmoothRoute(page: const AudioScreen())),
                     photoAsset: TaaaPhotos.audioRecitation,
                     photoAlignment: const Alignment(0.0, -0.2),
                   ),
@@ -587,8 +556,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     Icons.fingerprint_rounded,
                     'السبحة',
-                    () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const TasbihScreen())),
+                    () => Navigator.of(context).push(AppSmoothRoute(
+                        page: const TasbihScreen())),
                     photoAsset: TaaaPhotos.tasbihWooden,
                     photoAlignment: const Alignment(0.0, 0.0),
                   ),
@@ -597,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.auto_awesome_rounded,
                     'أسماء الله',
                     () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const NamesScreen())),
+                        AppSmoothRoute(page: const NamesScreen())),
                     photoAsset: TaaaPhotos.namesCalligraphy,
                     photoAlignment: const Alignment(0.0, -0.1),
                   ),
@@ -605,8 +574,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     Icons.track_changes_rounded,
                     'الختمة',
-                    () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const KhatmaScreen())),
+                    () => Navigator.of(context).push(AppSmoothRoute(
+                        page: const KhatmaScreen())),
                     photoAsset: TaaaPhotos.khatmaSunlight,
                     photoAlignment: const Alignment(0.0, 0.1),
                   ),
@@ -629,8 +598,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ReaderScreen(
+                      AppSmoothRoute(
+                        page: ReaderScreen(
                           initialPage: dailyVerse.page,
                           initialHighlightKey:
                               '${dailyVerse.surahId}:${dailyVerse.num}',
@@ -646,12 +615,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: c.line),
                       scrimColors: c.isDark
                           ? [
-                              const Color(0xFF1A1B1E).withValues(alpha: 0.78),
-                              const Color(0xFF1A1B1E).withValues(alpha: 0.90),
+                              const Color(0xFF2E0D16).withValues(alpha: 0.78),
+                              const Color(0xFF2E0D16).withValues(alpha: 0.90),
                             ]
                           : [
                               Colors.white.withValues(alpha: 0.80),
-                              const Color(0xFFF6F2E9).withValues(alpha: 0.90),
+                              const Color(0xFFEADCD9).withValues(alpha: 0.90),
                             ],
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -663,10 +632,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(width: 6),
                               Text(
                                 'آية اليوم',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: c.main,
-                                  fontSize: 14,
+                                style: AppTextStyles.sectionHeading(
+                                  c.main,
+                                  size: 15,
                                 ),
                               ),
                               const Spacer(),
@@ -723,7 +691,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const StatsScreen()),
+          AppSmoothRoute(page: const StatsScreen()),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -749,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       streak > 0
-                          ? 'سلسلتك المستمرة: ${_streakDaysLabel(streak)}'
+                          ? 'سلسلتك المستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
                           : 'سجل الطاعة الأسبوعي',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -759,7 +727,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اليوم: $logged/5 صلوات • ${_countLabel(pagesToday, one: 'صفحة واحدة', two: 'صفحتان', few: 'صفحات', many: 'صفحة')} • ${_countLabel(tasbihToday, one: 'تسبيحة واحدة', two: 'تسبيحتان', few: 'تسبيحات', many: 'تسبيحة')}',
+                      'اليوم: $logged/5 صلوات • $pagesToday ص • $tasbihToday تسبيحة',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: c.muted,
@@ -786,7 +754,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: radius,
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
+          AppSmoothRoute(page: ReaderScreen(initialPage: page)),
         ),
         child: TaaaPhotoBackdrop(
           assetPath: TaaaPhotos.quranCard,
@@ -795,17 +763,17 @@ class _HomeScreenState extends State<HomeScreen> {
           borderRadius: 22,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: Border.all(
-            color: const Color(0xFFEFC87B).withValues(alpha: 0.30),
+            color: const Color(0xFFEADCD9).withValues(alpha: 0.30),
             width: 0.9,
           ),
           scrimColors: c.isDark
               ? [
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.62),
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.62),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.88),
                 ]
               : [
-                  const Color(0xFF212328).withValues(alpha: 0.44),
-                  const Color(0xFF032A22).withValues(alpha: 0.82),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.44),
+                  const Color(0xFF2E0D16).withValues(alpha: 0.82),
                 ],
           child: Row(
             children: [
@@ -814,14 +782,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFEFC87B).withValues(alpha: 0.22),
+                  color: const Color(0xFFEADCD9).withValues(alpha: 0.22),
                   border: Border.all(
-                    color: const Color(0xFFEFC87B).withValues(alpha: 0.60),
+                    color: const Color(0xFFEADCD9).withValues(alpha: 0.60),
                   ),
                 ),
                 child: const Icon(
                   Icons.menu_book_rounded,
-                  color: Color(0xFFEFC87B),
+                  color: Color(0xFFEADCD9),
                   size: 21,
                 ),
               ),
@@ -830,12 +798,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'متابعة القراءة',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
-                        color: Colors.white,
+                      style: AppTextStyles.cardTitle(
+                        Colors.white,
+                        size: 16,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -854,13 +821,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFC87B),
+                  color: const Color(0xFFEADCD9),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: const Text(
                   'اقرأ',
                   style: TextStyle(
-                    color: Color(0xFF212328),
+                    color: Color(0xFF2E0D16),
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -918,7 +885,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     logged >= 5
                         ? 'ما شاء الله! أتممت صلوات اليوم'
-                        : _remainingPrayersLabel(5 - logged),
+                        : 'متبقٍ ${5 - logged} صلوات مسجلة',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -950,7 +917,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return Material(
+    return AppPressScale(
+      scale: 0.96,
+      child: Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -969,14 +938,14 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF1A1B1E).withValues(alpha: 0.24),
-            const Color(0xFF1A1B1E).withValues(alpha: 0.86),
+            const Color(0xFF2E0D16).withValues(alpha: 0.24),
+            const Color(0xFF2E0D16).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 19, color: const Color(0xFFEFC87B)),
+              Icon(icon, size: 19, color: const Color(0xFFEADCD9)),
               Row(
                 children: [
                   Expanded(
@@ -1008,6 +977,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
