@@ -716,6 +716,15 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
     super.dispose();
   }
 
+  String _arabicNumber(int value) {
+    const digits = '٠١٢٣٤٥٦٧٨٩';
+    return value
+        .toString()
+        .split('')
+        .map((digit) => digits[int.parse(digit)])
+        .join();
+  }
+
   void _resetAll() {
     setState(() {
       _left.clear();
@@ -897,7 +906,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                                     borderRadius: BorderRadius.circular(11),
                                   ),
                                   child: Text(
-                                    '$left',
+                                    _arabicNumber(left),
                                     style: TextStyle(
                                       color: done ? c.gold : c.main,
                                       fontSize: 15,
