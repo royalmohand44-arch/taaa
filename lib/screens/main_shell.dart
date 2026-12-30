@@ -204,6 +204,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     setState(() => _index = i);
   }
 
+  // _tabFade is kept (unused for opacity now) so the controller wiring
+  // in initState/dispose stays stable; the fade itself was removed in
+  // Phase 22 for tap responsiveness.
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -220,11 +224,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const MoreScreen(),
     ];
 
-    // Zero-lag tab switching keeping scroll positions alive, with a
-    // short soft fade (180ms) on the freshly shown page only. The
-    // IndexedStack itself is never remounted, so no state is lost.
-    // Keep tab changes immediate. A full-screen opacity layer on top of the
-    // IndexedStack caused unnecessary compositing while scrolling each tab.
+    // Zero-lag tab switching keeping scroll positions alive.
+    // Phase 22: dropped the per-switch FadeTransition — fading the whole
+    // IndexedStack forces an offscreen save-layer of the entire tab on
+    // every switch, which made taps feel laggy. Instant switch instead;
+    // visual feedback comes from the pill navigation itself.
     final animatedPages = IndexedStack(
       index: _index,
       children: pages,

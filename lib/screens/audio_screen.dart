@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/reciters.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -28,10 +29,10 @@ class _AudioScreenState extends State<AudioScreen> {
   String _formatDurationArabic(int totalMinutes) {
     final h = totalMinutes ~/ 60;
     final m = totalMinutes % 60;
-    if (h == 0) return '$m دقيقة';
-    if (m == 0) return h == 1 ? 'ساعة واحدة' : '$h ساعات';
-    final hLabel = h == 1 ? 'ساعة' : '$h ساعات';
-    return '$hLabel و $m دقيقة';
+    if (h == 0) return '${arNum(m)} دقيقة';
+    if (m == 0) return h == 1 ? 'ساعة واحدة' : '${arNum(h)} ساعات';
+    final hLabel = h == 1 ? 'ساعة' : '${arNum(h)} ساعات';
+    return '$hLabel و ${arNum(m)} دقيقة';
   }
 
   void _showSleepTimerSheet() {
@@ -137,8 +138,8 @@ class _AudioScreenState extends State<AudioScreen> {
                               selected: active,
                               label: Text(
                                 m >= 60 && m % 60 == 0
-                                    ? '${m ~/ 60} ساعة'
-                                    : '$m د',
+                                    ? '${arNum(m ~/ 60)} ساعة'
+                                    : '${arNum(m)} د',
                               ),
                               onSelected: (_) {
                                 setSheetState(() {
@@ -213,7 +214,7 @@ class _AudioScreenState extends State<AudioScreen> {
                                       keyboardType: TextInputType.number,
                                       textAlign: TextAlign.center,
                                       decoration: InputDecoration(
-                                        labelText: 'ساعات (0–8)',
+                                        labelText: 'ساعات (${arNum(0)}–${arNum(8)})',
                                         isDense: true,
                                         prefixIcon: IconButton(
                                           icon: const Icon(
@@ -261,7 +262,7 @@ class _AudioScreenState extends State<AudioScreen> {
                                       keyboardType: TextInputType.number,
                                       textAlign: TextAlign.center,
                                       decoration: InputDecoration(
-                                        labelText: 'دقائق (0–59)',
+                                        labelText: 'دقائق (${arNum(0)}–${arNum(59)})',
                                         isDense: true,
                                         prefixIcon: IconButton(
                                           icon: const Icon(
@@ -483,7 +484,7 @@ class _AudioScreenState extends State<AudioScreen> {
                             showCheckmark: false,
                             selectedColor: c.main,
                             label: Text(
-                              'المحمّلة (${downloadedList.length})',
+                              'المحمّلة (${arNum(downloadedList.length)})',
                               style: TextStyle(
                                 color: _tab == 1
                                     ? (c.isDark ? c.bg : Colors.white)
@@ -548,9 +549,10 @@ class _AudioScreenState extends State<AudioScreen> {
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {
                           final r = kRadios[i];
-                          final playingThis =
-                              audio.currentId == 'radio:${r.id}' &&
-                                  audio.isPlaying;
+                          final isThisRadio =
+                              audio.currentId == 'radio:${r.id}';
+                          final playingThis = isThisRadio && audio.isPlaying;
+                          final loadingThis = isThisRadio && audio.isLoading;
                           return Card(
                             child: ListTile(
                               leading: CircleAvatar(
@@ -558,9 +560,18 @@ class _AudioScreenState extends State<AudioScreen> {
                                 foregroundColor: playingThis
                                     ? (c.isDark ? c.bg : Colors.white)
                                     : c.main,
-                                child: Icon(playingThis
-                                    ? Icons.pause_rounded
-                                    : Icons.radio_rounded),
+                                child: loadingThis
+                                    ? SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: c.main,
+                                        ),
+                                      )
+                                    : Icon(playingThis
+                                        ? Icons.pause_rounded
+                                        : Icons.radio_rounded),
                               ),
                               title: Text(r.name,
                                   style: const TextStyle(
@@ -578,16 +589,29 @@ class _AudioScreenState extends State<AudioScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              onTap: () {
+                              onTap: () async {
                                 if (playingThis) {
                                   audio.stop();
                                 } else {
-                                  audio.playStream(
+                                  // Phase 22: try every HTTPS mirror in
+                                  // order and tell the user on failure
+                                  // instead of failing silently.
+                                  await audio.playStream(
                                     id: 'radio:${r.id}',
                                     title: r.name,
                                     subtitle: 'بث مباشر',
                                     url: r.url,
+                                    fallbackUrls: r.urls.skip(1).toList(),
                                   );
+                                  if (context.mounted &&
+                                      audio.streamError != null) {
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      SnackBar(
+                                        content: Text(audio.streamError!),
+                                      ),
+                                    );
+                                  }
                                 }
                               },
                             ),
@@ -648,15 +672,22 @@ class _AudioScreenState extends State<AudioScreen> {
                                     ],
                                   ),
                                   subtitle: Text(
-                                    downloaded
-                                        ? '${_reciter.name} • جاهزة بدون إنترنت'
-                                        : '${_reciter.name} • ${s.totalVerses} آية',
+                                    // Phase 22: every download shows its
+                                    // real size — live while downloading,
+                                    // and the file size once downloaded.
+                                    pct != null
+                                        ? '${_reciter.name} • نُزّل ${formatBytes(audio.surahDownloadBytes[key] ?? 0)}'
+                                            '${audio.surahDownloadTotal[key] != null ? ' من ${formatBytes(audio.surahDownloadTotal[key]!)}' : ''}'
+                                        : downloaded
+                                            ? '${_reciter.name} • جاهزة بدون إنترنت'
+                                                '${audio.surahSizes[key] != null ? ' • ${formatBytes(audio.surahSizes[key]!)}' : ''}'
+                                            : '${_reciter.name} • ${arNum(s.totalVerses)} آية',
                                   ),
                                   trailing: pct != null
                                       ? SizedBox(
                                           width: 44,
                                           child: Text(
-                                            '$pct%',
+                                            '${arNum(pct)}٪',
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontWeight: FontWeight.w800,

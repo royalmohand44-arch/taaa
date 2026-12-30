@@ -14,6 +14,7 @@ import '../models/quran_models.dart';
 import '../services/qcf4_mushaf_service.dart';
 import '../services/tafseer_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/surah_cartouche.dart';
 
@@ -133,14 +134,50 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Future<Qcf4MushafPage> _pageFuture(int page, AppServices services) {
-    return _pageFutures.putIfAbsent(
+    final future = _pageFutures.putIfAbsent(
       page,
       () => Qcf4MushafService.instance.loadPage(page, services.repo),
     );
+    // Phase 22: prefetch neighbouring pages (data + font) in the
+    // background so swiping feels instant — the next page is already
+    // loaded by the time the finger lands on it.
+    for (final neighbour in [page - 1, page + 1, page + 2]) {
+      if (neighbour >= 1 && neighbour <= 604) {
+        _pageFutures.putIfAbsent(
+          neighbour,
+          () => Qcf4MushafService.instance.loadPage(neighbour, services.repo),
+        );
+      }
+    }
+    return future;
+  }
+
+  /// Display future: resolves to the QCF4 page, or null if it takes too
+  /// long (slow/no connection) — the UI then shows the readable offline
+  /// fallback from the bundled text while QCF4 keeps loading underneath;
+  /// the exact page swaps in on the next rebuild (swipe away/back or
+  /// the fallback's retry button).
+  Future<Qcf4MushafPage?> _displayFuture(int page, AppServices services) {
+    return _displayFutures.putIfAbsent(page, () {
+      return _pageFuture(page, services)
+          .then<Qcf4MushafPage?>((p) => p)
+          .timeout(
+        const Duration(milliseconds: 1400),
+        onTimeout: () {
+          // Forget this raced future so a later rebuild re-races: by
+          // then the real QCF4 load underneath may have finished and
+          // the exact page swaps in. The fallback's retry button also
+          // forces a fresh attempt immediately.
+          _displayFutures.remove(page);
+          return null;
+        },
+      );
+    });
   }
 
   void _retryPage(int page) {
     _pageFutures.remove(page);
+    _displayFutures.remove(page);
     Qcf4MushafService.instance.retryPage(page);
     setState(() {});
   }
@@ -288,6 +325,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
         var downloading = false;
         var cancelled = false;
         var progress = 0;
+        // Phase 22: sizes so every download shows its real size.
+        var cachedBytes = 0; // size already on device
+        var totalBytes = 0; // estimated full Mushaf size (0 = unknown yet)
+        var liveBytes = 0; // bytes downloaded so far in this run
 
         return StatefulBuilder(
           builder: (ctx, setSheet) {
@@ -295,6 +336,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
               loadedCount = true;
               Qcf4MushafService.instance.countCachedFonts().then((n) {
                 if (ctx.mounted) setSheet(() => cachedCount = n);
+              });
+              Qcf4MushafService.instance.cachedFontsSizeBytes().then((b) {
+                if (ctx.mounted) setSheet(() => cachedBytes = b);
+              });
+              Qcf4MushafService.instance.estimateFullDownloadBytes().then((b) {
+                if (ctx.mounted && b > 0) setSheet(() => totalBytes = b);
               });
             }
 
@@ -335,7 +382,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'يمكنك الاحتفاظ بصفحات المصحف العثماني (604 صفحات) داخل جهازك لقراءتها في أي وقت دون اتصال بالإنترنت.',
+                    'يمكنك الاحتفاظ بصفحات المصحف العثماني (${arNum(604)} صفحات) داخل جهازك لقراءتها في أي وقت دون اتصال بالإنترنت.${totalBytes > 0 ? ' حجم التحميل الكامل بالمصحف: ${formatBytes(totalBytes)} تقريبًا، ويُحفظ على الجهاز بنفس القدر.' : ''}',
                     style: TextStyle(fontSize: 12.5, height: 1.6, color: c.muted),
                   ),
                   const SizedBox(height: 16),
@@ -352,8 +399,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   const SizedBox(height: 8),
                   Text(
                     downloading
-                        ? 'جارٍ التحميل: $progress / 604 صفحة (${(progress * 100 / 604).round()}%)'
-                        : 'المحفوظ حالياً: $cachedCount / 604 صفحة (${(pct * 100).round()}%)',
+                        ? 'جارٍ التحميل: ${arNum(progress)} / ${arNum(604)} صفحة (${arNum((progress * 100 / 604).round())}٪) — نُزّل ${formatBytes(liveBytes)}${totalBytes > 0 ? ' من ${formatBytes(totalBytes)} الإجمالي' : ''}'
+                        : 'المحفوظ حالياً: ${arNum(cachedCount)} / ${arNum(604)} صفحة (${arNum((pct * 100).round())}٪) — الحجم على الجهاز ${formatBytes(cachedBytes)}${totalBytes > 0 ? ' من إجمالي ${formatBytes(totalBytes)}' : ''}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -370,26 +417,37 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         setSheet(() {
                           downloading = true;
                           progress = cachedCount;
+                          liveBytes = cachedBytes;
                         });
                         final finalCount = await Qcf4MushafService.instance
                             .downloadAllFonts(
                           isCancelled: () => cancelled,
-                          onProgress: (done, _) {
+                          onProgress: (done, _, bytes) {
                             if (ctx.mounted) {
-                              setSheet(() => progress = done);
+                              setSheet(() {
+                                progress = done;
+                                liveBytes = bytes;
+                              });
                             }
                           },
                         );
+                        final finalBytes = await Qcf4MushafService.instance
+                            .cachedFontsSizeBytes();
                         if (ctx.mounted) {
                           setSheet(() {
                             downloading = false;
                             cachedCount = finalCount;
+                            cachedBytes = finalBytes;
                           });
                         }
                       },
                       icon: const Icon(Icons.download_rounded),
                       label: Text(
-                        cachedCount > 0 ? 'استكمال التحميل' : 'بدء التحميل الآن',
+                        cachedCount > 0
+                            ? 'استكمال التحميل (${formatBytes(totalBytes > 0 ? (totalBytes - cachedBytes).clamp(0, totalBytes) : 0)})'
+                            : (totalBytes > 0
+                                ? 'بدء التحميل الآن (${formatBytes(totalBytes)})'
+                                : 'بدء التحميل الآن'),
                       ),
                     )
                   else if (downloading)
@@ -508,7 +566,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
-                        'التفسير الميسّر • ${verse.surahName} (${verse.num})',
+                        'التفسير الميسّر • ${verse.surahName} (${arNum(verse.num)})',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -594,7 +652,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(
                                       text:
-                                          '${verse.text} (${verse.surahName}: ${verse.num})\n\nالتفسير الميسّر:\n$text',
+                                          '${verse.text} (${verse.surahName}: ${arNum(verse.num)})\n\nالتفسير الميسّر:\n$text',
                                     ));
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -607,7 +665,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 const SizedBox(width: 4),
                                 TextButton.icon(
                                   onPressed: () => Share.share(
-                                    '${verse.text}\n(${verse.surahName}: ${verse.num})\n\nالتفسير الميسّر:\n$text',
+                                    '${verse.text}\n(${verse.surahName}: ${arNum(verse.num)})\n\nالتفسير الميسّر:\n$text',
                                   ),
                                   icon:
                                       const Icon(Icons.share_rounded, size: 16),
@@ -835,7 +893,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(marked
-                                      ? 'تم وضع الفاصل عند سورة ${verse.surahName} آية ${verse.num}'
+                                      ? 'تم وضع الفاصل عند سورة ${verse.surahName} آية ${arNum(verse.num)}'
                                       : 'تمت إزالة الفاصل'),
                                 ),
                               );
@@ -848,7 +906,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           onTap: () {
                             Clipboard.setData(ClipboardData(
                               text:
-                                  '${verse.text} (سورة ${verse.surahName}: ${verse.num})',
+                                  '${verse.text} (سورة ${verse.surahName}: ${arNum(verse.num)})',
                             ));
                             setState(() {
                               _selectedVerse = null;
@@ -868,7 +926,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               _selectedAnchor = null;
                             });
                             Share.share(
-                              '${verse.text}\n(سورة ${verse.surahName}: ${verse.num})',
+                              '${verse.text}\n(سورة ${verse.surahName}: ${arNum(verse.num)})',
                             );
                           },
                         ),
@@ -1190,7 +1248,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
               const Spacer(),
               Text(
-                'ص $pageNumber',
+                'ص ${arNum(pageNumber)}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1310,10 +1368,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final muted = _mutedForTone(tone);
     final ornament = _ornamentForTone(tone);
 
-    return FutureBuilder<Qcf4MushafPage>(
-      future: _pageFuture(pageNumber, services),
+    return FutureBuilder<Qcf4MushafPage?>(
+      future: _displayFuture(pageNumber, services),
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
+        // Phase 22: show the readable offline fallback (a) on error and
+        // (b) when QCF4 takes too long — e.g. no internet on first use.
+        // The QCF4 load continues underneath and the exact page swaps in
+        // automatically once ready (FutureBuilder rebuilds on completion
+        // of... note: timeout resolves null permanently for this page
+        // view; use "إعادة محاولة QCF4" in the fallback header to retry).
+        if (snapshot.hasError ||
+            (snapshot.connectionState == ConnectionState.done &&
+                snapshot.data == null)) {
           return _buildOfflineFallbackPage(
             pageNumber: pageNumber,
             services: services,
@@ -1469,6 +1535,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
                 child: PageView.builder(
                   controller: _controller,
+                  // Phase 22: preload adjacent pages during the swipe
+                  // itself so the next page is ready under the finger.
                   allowImplicitScrolling: true,
                   dragStartBehavior: DragStartBehavior.down,
                   physics: const BouncingScrollPhysics(
@@ -1631,7 +1699,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         child: ValueListenableBuilder<int>(
                           valueListenable: _currentPageNotifier,
                           builder: (_, pageNum, __) => Text(
-                            'صفحة $pageNum / 604',
+                            'صفحة ${arNum(pageNum)} / ${arNum(604)}',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 15,
@@ -1661,7 +1729,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                'تم الانتقال إلى الفاصل: سورة ${stopVerse.surahName} — آية ${stopVerse.num}',
+                                'تم الانتقال إلى الفاصل: سورة ${stopVerse.surahName} — آية ${arNum(stopVerse.num)}',
                               ),
                             ),
                           );

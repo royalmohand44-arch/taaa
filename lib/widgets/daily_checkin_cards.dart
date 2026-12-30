@@ -4,6 +4,7 @@ import '../models/prayer_models.dart';
 import '../services/prayer_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 
 class DueAdhkarSlot {
   final String key;
@@ -199,7 +200,7 @@ class _PrayerCheckInCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 1),
                         Text(
-                          'أتممت $loggedCount من 5 صلوات اليوم',
+                          'أتممت ${arNum(loggedCount)} من ${arNum(5)} صلوات اليوم',
                           style: TextStyle(fontSize: 11.5, color: c.muted),
                         ),
                       ],
@@ -245,7 +246,7 @@ class _PrayerCheckInCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 1),
                         Text(
-                          'حان وقتها ${PrayerService.formatTime(prayer.time)} • اليوم $loggedCount/5',
+                          'حان وقتها ${PrayerService.formatTime(prayer.time)} • اليوم ${arNum(loggedCount)}/${arNum(5)}',
                           style: TextStyle(fontSize: 11.5, color: c.muted),
                         ),
                       ],

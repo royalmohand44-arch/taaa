@@ -20,9 +20,22 @@ class ReciterOption {
 class RadioStation {
   final String id;
   final String name;
-  final String url;
 
-  const RadioStation({required this.id, required this.name, required this.url});
+  /// Ordered stream mirrors (all HTTPS). The player tries them in order
+  /// and falls through on failure — a single dead URL must never again
+  /// leave the radio silently broken (Phase 22 fix: Radiojar 302-
+  /// downgrades HTTPS→HTTP which Android blocks, and one Qurango backup
+  /// returned HTTP 500, so the old single-URL setup failed outright).
+  final List<String> urls;
+
+  const RadioStation({
+    required this.id,
+    required this.name,
+    required this.urls,
+  });
+
+  /// Primary (first) mirror — kept for callers that only need one URL.
+  String get url => urls.first;
 }
 
 const List<ReciterOption> kReciters = [
@@ -74,21 +87,38 @@ const List<RadioStation> kRadios = [
   RadioStation(
     id: 'quran_cairo',
     name: 'إذاعة القرآن الكريم — القاهرة',
-    url: 'https://stream.radiojar.com/8s5u5tpdtwzuv',
+    // Pure-HTTPS mirrors FIRST (the old Radiojar primary 302-downgrades
+    // to plain HTTP, which Android's cleartext policy rejects).
+    urls: [
+      'https://awwabradio.com/cairo',
+      'https://radio.xecod.com/station/quran-cairo',
+      'https://backup.qurango.net/radio/mix',
+      'https://stream.radiojar.com/8s5u5tpdtwzuv',
+    ],
   ),
   RadioStation(
     id: 'quran_makkah',
     name: 'إذاعة القرآن الكريم — السعودية',
-    url: 'https://backup.qurango.net/radio/mix',
+    urls: [
+      'https://qurango.net/radio/mix',
+      'https://stream.radiojar.com/0tpy1h0kxtzuv',
+      'https://backup.qurango.net/radio/mix',
+    ],
   ),
   RadioStation(
     id: 'ruqyah',
     name: 'إذاعة الرقية الشرعية',
-    url: 'https://backup.qurango.net/radio/roqiah',
+    urls: [
+      'https://qurango.net/radio/roqiah',
+      'https://backup.qurango.net/radio/roqiah',
+    ],
   ),
   RadioStation(
     id: 'tafsir',
     name: 'إذاعة تفسير القرآن الكريم',
-    url: 'https://backup.qurango.net/radio/mukhtasartafsir',
+    urls: [
+      'https://qurango.net/radio/mukhtasartafsir',
+      'https://backup.qurango.net/radio/mukhtasartafsir',
+    ],
   ),
 ];

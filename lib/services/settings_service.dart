@@ -491,7 +491,9 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> recordPageRead() => _bumpActivity('p', 1);
-  Future<void> recordAdhkar() => _bumpActivity('a', 1);
+  /// Records [times] dhikr taps at once (Phase 22: the adhkar counter
+  /// batches taps and flushes in groups instead of writing prefs per tap).
+  Future<void> recordAdhkar([int times = 1]) => _bumpActivity('a', times);
 
   String _keyForDate(DateTime dt) =>
       '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';

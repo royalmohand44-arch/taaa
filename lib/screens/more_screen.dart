@@ -3,6 +3,7 @@ import '../widgets/app_motion.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/photo_card.dart';
@@ -168,10 +169,7 @@ class MoreScreen extends StatelessWidget {
                 delegate: SliverChildBuilderDelegate(
                   (context, i) {
                     final item = _kTopFour[i];
-                    return AppPressScale(
-                      scale: 0.96,
-                      child: _MorePhotoGridCard(item: item),
-                    );
+                    return _MorePhotoGridCard(item: item);
                   },
                   childCount: _kTopFour.length,
                 ),
@@ -186,9 +184,7 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final it = photoRows[i];
-                  return AppPressScale(
-                    scale: 0.98,
-                    child: _MoreWidePhotoCard(
+                  return _MoreWidePhotoCard(
                     icon: it.$1,
                     title: it.$2,
                     subtitle: it.$3,
@@ -196,7 +192,6 @@ class MoreScreen extends StatelessWidget {
                     alignment: it.$6,
                     onTap: () => Navigator.of(context).push(
                       AppSmoothRoute(page: it.$4),
-                    ),
                     ),
                   );
                 },
@@ -313,7 +308,7 @@ class MoreScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${AppInfo.appName} • الإصدار ${AppInfo.version}',
+                                  '${AppInfo.appName} • الإصدار ${arNum(AppInfo.version)}',
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.78),
                                     fontSize: 11.5,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 
 /// Ambient animated backdrop painted softly inside the Cairo Mosque hero card:
 /// twinkling stars + crescent moon at night, gentle warm drifting motes by day,
@@ -433,7 +434,7 @@ class LivingPrayerRing extends StatelessWidget {
           ),
           child: Center(
             child: Text(
-              '$logged/5',
+              '${arNum(logged)}/${arNum(5)}',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,

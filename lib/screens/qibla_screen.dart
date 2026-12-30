@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -99,7 +100,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       statusLabel = 'تطابق تام مع اتجاه الكعبة المشرفة';
     } else if (_sensorActive) {
       final dir = diff > 0 ? 'يميناً' : 'يساراً';
-      statusLabel = 'انحرف ${diff.abs().round()}° $dir نحو السهم الذهبي';
+      statusLabel = 'انحرف ${arNum(diff.abs().round())}° $dir نحو السهم الذهبي';
     } else {
       statusLabel = 'جارٍ معايرة البوصلة…';
     }
@@ -319,9 +320,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _metric(c, 'زاوية القبلة',
-                            '${bearing.toStringAsFixed(1)}°'),
+                            '${arNum(bearing.toStringAsFixed(1))}°'),
                         _metric(c, 'المسافة للكعبة',
-                            '${distanceKm.toStringAsFixed(0)} كم'),
+                            '${arNum(distanceKm.toStringAsFixed(0))} كم'),
                         _metric(c, 'الموقع', services.settings.cityName),
                       ],
                     ),

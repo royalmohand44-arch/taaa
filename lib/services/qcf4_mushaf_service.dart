@@ -98,6 +98,52 @@ class Qcf4MushafService {
   Map<String, dynamic>? _pageMap;
   Map<String, _ZipEntry>? _zipEntries;
 
+  // Phase 22 perf: indexes built ONCE instead of rescanning all ~6,236
+  // glyph rows + rebuilding the verse lookup for every single page load.
+  // This was a major source of page-turn stutter during fast swiping.
+  Map<int, List<Map<String, dynamic>>>? _glyphsByPage;
+  Map<String, Verse>? _verseLookup;
+  Map<int, String>? _surahNames;
+  DataRepository? _lookupSource;
+
+  /// Builds (once) the page → glyph-rows index and the verse/surah
+  /// lookups. Safe to call on every page load; work happens only when
+  /// the underlying data changed.
+  void _ensureIndexes(DataRepository repository) {
+    if (_glyphsByPage == null && _glyphData != null) {
+      final byPage = <int, List<Map<String, dynamic>>>{};
+      for (final entry in _glyphData!.entries) {
+        final value = entry.value;
+        if (value is! Map) continue;
+        final pageNum = value['page_number'];
+        if (pageNum is! num) continue;
+        byPage
+            .putIfAbsent(pageNum.toInt(), () => [])
+            .add(Map<String, dynamic>.from(value));
+      }
+      int asInt(Map<String, dynamic> row, String key) =>
+          (row[key] as num?)?.toInt() ?? 0;
+      for (final rows in byPage.values) {
+        rows.sort((a, b) {
+          final s = asInt(a, 'surah').compareTo(asInt(b, 'surah'));
+          if (s != 0) return s;
+          return asInt(a, 'ayah').compareTo(asInt(b, 'ayah'));
+        });
+      }
+      _glyphsByPage = byPage;
+    }
+    if (!identical(_lookupSource, repository)) {
+      _verseLookup = <String, Verse>{
+        for (final verse in repository.allVerses)
+          '${verse.surahId}:${verse.num}': verse,
+      };
+      _surahNames = <int, String>{
+        for (final surah in repository.surahs) surah.id: surah.name,
+      };
+      _lookupSource = repository;
+    }
+  }
+
   String fontFamilyForPage(int page) =>
       'QCF4HafsPage${page.toString().padLeft(3, '0')}';
 
@@ -131,10 +177,49 @@ class Qcf4MushafService {
     }
   }
 
+  /// Total size (bytes) of the QCF4 page fonts currently cached locally.
+  /// Used to show the real download size in the offline sheet.
+  Future<int> cachedFontsSizeBytes() async {
+    try {
+      final directory = await _getCacheDirectory();
+      final fontsDir = Directory('${directory.path}/fonts');
+      if (!await fontsDir.exists()) return 0;
+      var total = 0;
+      await for (final entity in fontsDir.list()) {
+        if (entity is File && entity.path.endsWith('.ttf')) {
+          total += await entity.length();
+        }
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Approximate total size (bytes) of all 604 page fonts, estimated from
+  /// the ZIP directory (sum of uncompressed sizes when available).
+  /// Falls back to the cached size when the directory can't be read.
+  Future<int> estimateFullDownloadBytes() async {
+    try {
+      final entries = await _loadZipDirectory();
+      var total = 0;
+      for (final entry in entries.values) {
+        if (entry.uncompressedSize > 0) total += entry.uncompressedSize;
+      }
+      if (total > 0) return total;
+    } catch (_) {}
+    return cachedFontsSizeBytes();
+  }
+
   /// Optional on-demand offline caching for all 604 QCF4 Mushaf pages.
   /// Keeps original filenames intact per QCF4 attribution terms.
+  ///
+  /// Phase 22: downloads in small parallel batches (HTTP range requests
+  /// against the same archive via the shared client) so the full Mushaf
+  /// lands far faster than the previous one-by-one loop, and reports the
+  /// running byte size alongside the page count.
   Future<int> downloadAllFonts({
-    required void Function(int done, int total) onProgress,
+    required void Function(int done, int total, int bytesDone) onProgress,
     bool Function()? isCancelled,
   }) async {
     await _ensureQcf4Data();
@@ -142,21 +227,43 @@ class Qcf4MushafService {
     final fontsDir = Directory('${directory.path}/fonts');
     await fontsDir.create(recursive: true);
 
+    // Pages that still need downloading.
+    final pending = <int>[];
     var done = 0;
+    var bytesDone = 0;
     for (var page = 1; page <= 604; page++) {
-      if (isCancelled?.call() ?? false) break;
       final fileName = 'Elgharib-QCF4-H${page.toString().padLeft(3, '0')}.ttf';
       final fontFile = File('${fontsDir.path}/$fileName');
-      if (!await fontFile.exists()) {
+      if (await fontFile.exists()) {
+        done++;
+        bytesDone += await fontFile.length();
+      } else {
+        pending.add(page);
+      }
+    }
+    onProgress(done, 604, bytesDone);
+
+    const batchSize = 4;
+    for (var start = 0; start < pending.length; start += batchSize) {
+      if (isCancelled?.call() ?? false) break;
+      final batch = pending.sublist(
+        start,
+        start + batchSize > pending.length ? pending.length : start + batchSize,
+      );
+      await Future.wait(batch.map((page) async {
+        final fileName =
+            'Elgharib-QCF4-H${page.toString().padLeft(3, '0')}.ttf';
+        final fontFile = File('${fontsDir.path}/$fileName');
         try {
           final bytes = await _extractFontFromArchive(fileName);
           await fontFile.writeAsBytes(bytes, flush: true);
+          bytesDone += bytes.length;
         } catch (_) {
           // Skip transient errors; caller can resume later.
         }
-      }
-      done++;
-      onProgress(done, 604);
+        done++;
+        onProgress(done, 604, bytesDone);
+      }));
     }
     return countCachedFonts();
   }
@@ -210,31 +317,13 @@ class Qcf4MushafService {
           .map((line) => line.length)
           .toList(growable: false);
 
-      final verseLookup = <String, Verse>{
-        for (final verse in repository.allVerses)
-          '${verse.surahId}:${verse.num}': verse,
-      };
-      final surahNames = <int, String>{
-        for (final surah in repository.surahs) surah.id: surah.name,
-      };
+      // Phase 22: use the once-built indexes (no full rescans per page).
+      _ensureIndexes(repository);
+      final verseLookup = _verseLookup!;
+      final surahNames = _surahNames!;
 
-      final pageRows = _glyphData!.entries
-          .where((entry) {
-            final value = entry.value;
-            return value is Map &&
-                value['page_number'] is num &&
-                (value['page_number'] as num).toInt() == page;
-          })
-          .map((entry) => Map<String, dynamic>.from(entry.value as Map))
-          .toList()
-        ..sort((a, b) {
-          final s = (a['surah'] as num).toInt();
-          final t = (b['surah'] as num).toInt();
-          if (s != t) return s.compareTo(t);
-          return (a['ayah'] as num).toInt().compareTo(
-                (b['ayah'] as num).toInt(),
-              );
-        });
+      final pageRows =
+          _glyphsByPage?[page] ?? const <Map<String, dynamic>>[];
 
       if (pageRows.isEmpty) {
         throw StateError('لا توجد آيات مرتبطة بالصفحة $page في بيانات QCF4.');
@@ -375,14 +464,13 @@ class Qcf4MushafService {
       final glyphFile = File('${directory.path}/qpc-v4-ayah-by-ayah-glyphs.json');
       final pageMapFile = File('${directory.path}/qcf4hafs_page_map.json');
 
-      final glyphRaw = await _readCachedOrDownload(
-        glyphFile,
-        Uri.parse(_glyphDataUrl),
-      );
-      final pageMapRaw = await _readCachedOrDownload(
-        pageMapFile,
-        Uri.parse(_pageMapUrl),
-      );
+      // Phase 22: fetch both files concurrently (was sequential).
+      final raws = await Future.wait([
+        _readCachedOrDownload(glyphFile, Uri.parse(_glyphDataUrl)),
+        _readCachedOrDownload(pageMapFile, Uri.parse(_pageMapUrl)),
+      ]);
+      final glyphRaw = raws[0];
+      final pageMapRaw = raws[1];
 
       final glyphDecoded = jsonDecode(glyphRaw);
       final pageMapDecoded = jsonDecode(pageMapRaw);

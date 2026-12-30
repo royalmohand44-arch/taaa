@@ -4,6 +4,7 @@ import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/photo_card.dart';
 import 'reader_screen.dart';
 import '../widgets/ambient_soft_backdrop.dart';
@@ -94,7 +95,7 @@ class KhatmaScreen extends StatelessWidget {
           final targetPage =
               nextIdx >= 0 ? _juzStartPages[nextIdx] : settings.lastPage;
           final targetJuzLabel =
-              nextIdx >= 0 ? 'الجزء ${nextIdx + 1} (${_juzNames[nextIdx]})' : 'مراجعة المصحف';
+              nextIdx >= 0 ? 'الجزء ${arNum(nextIdx + 1)} (${_juzNames[nextIdx]})' : 'مراجعة المصحف';
 
           return ListView(
             padding: EdgeInsets.fromLTRB(
@@ -134,7 +135,7 @@ class KhatmaScreen extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '${(pct * 100).round()}%',
+                                    '${arNum((pct * 100).round())}٪',
                                     style: const TextStyle(
                                       color: Color(0xFFEADCD9),
                                       fontSize: 19,
@@ -145,7 +146,7 @@ class KhatmaScreen extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '$doneJuz/30',
+                                    '${arNum(doneJuz)}/${arNum(30)}',
                                     style: TextStyle(
                                       color:
                                           Colors.white.withValues(alpha: 0.80),
@@ -169,7 +170,7 @@ class KhatmaScreen extends StatelessWidget {
                               Text(
                                 doneJuz >= 30
                                     ? 'ما شاء الله! أتممت الختمة'
-                                    : 'الورد اليومي: $dailyPages صفحة',
+                                    : 'الورد اليومي: ${arNum(dailyPages)} صفحة',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 16.5,
@@ -180,7 +181,7 @@ class KhatmaScreen extends StatelessWidget {
                               Text(
                                 doneJuz >= 30
                                     ? 'تقبّل الله منك وبارك في وقتك'
-                                    : 'متبقٍ $remainingJuz جزءاً • قرابة $estDaysLeft ${estDaysLeft <= 10 ? 'أيام' : 'يوماً'}',
+                                    : 'متبقٍ ${arNum(remainingJuz)} جزءاً • قرابة ${arNum(estDaysLeft)} ${estDaysLeft <= 10 ? 'أيام' : 'يوماً'}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.82),
                                   fontSize: 12.5,
@@ -231,7 +232,7 @@ class KhatmaScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  '$d يوم',
+                                  '${arNum(d)} يوم',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
@@ -267,7 +268,7 @@ class KhatmaScreen extends StatelessWidget {
                       label: Text(
                         doneJuz >= 30
                             ? 'فتح المصحف (ص ${settings.lastPage})'
-                            : 'ابدأ وردك الآن • صفحة $targetPage',
+                            : 'ابدأ وردك الآن • صفحة ${arNum(targetPage)}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
@@ -358,7 +359,7 @@ class KhatmaScreen extends StatelessWidget {
                                     ),
                                   ),
                                 Text(
-                                  'جزء ${i + 1}',
+                                  'جزء ${arNum(i + 1)}',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
@@ -383,7 +384,7 @@ class KhatmaScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'ص $startPage',
+                              'ص ${arNum(startPage)}',
                               style: TextStyle(
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,

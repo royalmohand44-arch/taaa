@@ -21,6 +21,10 @@ class AudioService extends ChangeNotifier {
   bool isPlaying = false;
   bool isLoading = false;
   String? playbackError;
+
+  /// Phase 22: kept in sync with [playbackError] by the mirror-failover
+  /// path in playStream (every HTTPS mirror tried before giving up).
+  String? streamError;
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
 
@@ -30,6 +34,15 @@ class AudioService extends ChangeNotifier {
   /// Downloaded Quran surah keys: `<reciterId>:<surahId>`
   final Set<String> downloadedSurahs = {};
   final Map<String, int> surahDownloadProgress = {};
+
+  /// Phase 22: real byte sizes so every download shows its size —
+  /// sizes of finished surah files, plus live received/total bytes.
+  final Map<String, int> surahSizes = {};
+  final Map<String, int> surahDownloadBytes = {};
+  final Map<String, int> surahDownloadTotal = {};
+
+  /// Live received bytes for adhan-voice downloads.
+  final Map<String, int> adhanDownloadBytes = {};
 
   /// Sleep timer state
   Timer? _sleepTimer;
@@ -238,6 +251,7 @@ class AudioService extends ChangeNotifier {
       final f = await _surahFile(reciterId, surahId);
       if (await f.exists()) await f.delete();
       downloadedSurahs.remove(key);
+      surahSizes.remove(key);
       notifyListeners();
     } catch (_) {}
   }
@@ -302,6 +316,7 @@ class AudioService extends ChangeNotifier {
     if (voice.bundled) return true;
     if (downloadProgress.containsKey(voice.id)) return false;
     downloadProgress[voice.id] = 1;
+    adhanDownloadBytes[voice.id] = 0;
     notifyListeners();
 
     try {
@@ -310,6 +325,7 @@ class AudioService extends ChangeNotifier {
       final res = await client.send(req).timeout(const Duration(seconds: 45));
       if (res.statusCode != 200) {
         downloadProgress.remove(voice.id);
+        adhanDownloadBytes.remove(voice.id);
         notifyListeners();
         client.close();
         return false;
@@ -321,11 +337,12 @@ class AudioService extends ChangeNotifier {
       await for (final chunk in res.stream) {
         sink.add(chunk);
         received += chunk.length;
+        adhanDownloadBytes[voice.id] = received;
         if (total > 0) {
           downloadProgress[voice.id] =
               ((received / total) * 100).clamp(1, 99).round();
-          notifyListeners();
         }
+        notifyListeners();
       }
       await sink.flush();
       await sink.close();
@@ -333,10 +350,12 @@ class AudioService extends ChangeNotifier {
 
       downloadedVoices.add(voice.id);
       downloadProgress.remove(voice.id);
+      adhanDownloadBytes.remove(voice.id);
       notifyListeners();
       return true;
     } catch (_) {
       downloadProgress.remove(voice.id);
+      adhanDownloadBytes.remove(voice.id);
       notifyListeners();
       return false;
     }
@@ -412,43 +431,61 @@ class AudioService extends ChangeNotifier {
     }
   }
 
+  /// Plays a remote stream, trying [url] first then each of
+  /// [fallbackUrls] in order (Phase 22 radio fix). Each attempt is
+  /// time-boxed so a dead mirror can't hang the player forever; if all
+  /// mirrors fail, [streamError] is set for the UI to surface.
   Future<void> playStream({
     required String id,
     required String title,
     required String subtitle,
     required String url,
+    List<String> fallbackUrls = const [],
   }) async {
-    try {
-      onAyahCompleted = null;
-      playingAyahKey = null;
-      playbackError = null;
-      isLoading = true;
-      isPlaying = false;
-      await _player.stop();
-      currentId = id;
-      currentTitle = title;
-      currentSubtitle = subtitle;
-      isAzan = false;
-      notifyListeners();
+    onAyahCompleted = null;
+    playingAyahKey = null;
+    playbackError = null;
+    streamError = null;
+    isLoading = true;
+    isPlaying = false;
+    currentId = id;
+    currentTitle = title;
+    currentSubtitle = subtitle;
+    isAzan = false;
+    notifyListeners();
 
-      // Radio streams commonly use ICY metadata; explicitly request it and
-      // provide a normal app user-agent for hosts that filter empty clients.
-      await _player.setUrl(
-        url,
-        headers: const {
-          'Icy-MetaData': '1',
-          'User-Agent': 'TaaaApp/1.0',
-        },
-      );
-      await _player.play();
-    } catch (error, stackTrace) {
-      isPlaying = false;
-      isLoading = false;
-      playbackError = 'تعذر تشغيل البث المباشر. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
-      debugPrint('AudioService.playStream failed ($url): $error');
-      debugPrintStack(stackTrace: stackTrace);
-      notifyListeners();
+    final candidates = <String>[url, ...fallbackUrls];
+    for (final candidate in candidates) {
+      try {
+        await _player.stop();
+        // Radio streams commonly use ICY metadata; explicitly request it and
+        // provide a normal app user-agent for hosts that filter empty clients.
+        await _player
+            .setUrl(
+              candidate,
+              headers: const {
+                'Icy-MetaData': '1',
+                'User-Agent': 'TaaaApp/1.0',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
+        await _player.play();
+        isLoading = false;
+        notifyListeners();
+        return;
+      } catch (error, stackTrace) {
+        debugPrint('AudioService.playStream failed ($candidate): $error');
+        debugPrintStack(stackTrace: stackTrace);
+        try {
+          await _player.stop();
+        } catch (_) {}
+      }
     }
+    isLoading = false;
+    isPlaying = false;
+    playbackError = 'تعذر تشغيل البث المباشر. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+    streamError = playbackError;
+    notifyListeners();
   }
 
   Future<void> togglePlayPause() async {

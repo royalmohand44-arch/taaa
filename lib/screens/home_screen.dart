@@ -7,6 +7,7 @@ import '../data/prayer_calligraphy.dart';
 import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/daily_checkin_cards.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/photo_card.dart';
@@ -72,15 +73,15 @@ class _HomeScreenState extends State<HomeScreen> {
       'نوفمبر',
       'ديسمبر',
     ];
-    return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
+    return '${weekdays[d.weekday - 1]} ${arNum(d.day)} ${months[d.month - 1]} ${arNum(d.year)}';
   }
 
   String _shortRemaining(Duration d) {
     final safe = d.isNegative ? Duration.zero : d;
     final h = safe.inHours;
     final m = safe.inMinutes % 60;
-    if (h > 0) return '$h س $m د';
-    if (m > 0) return '$m د';
+    if (h > 0) return '${arNum(h)} س ${arNum(m)} د';
+    if (m > 0) return '${arNum(m)} د';
     return 'الآن';
   }
 
@@ -639,7 +640,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               const Spacer(),
                               Text(
-                                'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
+                                'سورة ${dailyVerse.surahName} • آية ${arNum(dailyVerse.num)}',
                                 style: TextStyle(fontSize: 12, color: c.muted),
                               ),
                             ],
@@ -717,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       streak > 0
-                          ? 'سلسلتك المستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+                          ? 'سلسلتك المستمرة: ${arNum(streak)} ${streak == 1 ? 'يوم' : 'أيام'}'
                           : 'سجل الطاعة الأسبوعي',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -727,7 +728,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اليوم: $logged/5 صلوات • $pagesToday ص • $tasbihToday تسبيحة',
+                      'اليوم: ${arNum(logged)}/${arNum(5)} صلوات • ${arNum(pagesToday)} ص • ${arNum(tasbihToday)} تسبيحة',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: c.muted,
@@ -807,7 +808,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'صفحة $page من 604',
+                      'صفحة ${arNum(page)} من ${arNum(604)}',
                       style: TextStyle(
                         fontSize: 12.2,
                         color: Colors.white.withValues(alpha: 0.84),
@@ -862,7 +863,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   Text(
-                    '$logged/5',
+                    '${arNum(logged)}/${arNum(5)}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
@@ -885,7 +886,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     logged >= 5
                         ? 'ما شاء الله! أتممت صلوات اليوم'
-                        : 'متبقٍ ${5 - logged} صلوات مسجلة',
+                        : 'متبقٍ ${arNum(5 - logged)} صلوات مسجلة',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -904,7 +905,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _shortTime(DateTime t) {
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
     final m = t.minute.toString().padLeft(2, '0');
-    return '$h:$m';
+    return arNum('$h:$m');
   }
 
   Widget _quickTile(
@@ -917,9 +918,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return AppPressScale(
-      scale: 0.96,
-      child: Material(
+    return Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -977,7 +976,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-      ),
       ),
     );
   }

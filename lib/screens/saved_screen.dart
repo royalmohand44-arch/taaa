@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import 'reader_screen.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -39,9 +40,9 @@ class _SavedScreenState extends State<SavedScreen> {
               ),
               child: Row(
                 children: [
-                  _tabBtn(0, 'الآيات المحفوظة (${bookmarks.length})', c),
+                  _tabBtn(0, 'الآيات المحفوظة (${arNum(bookmarks.length)})', c),
                   const SizedBox(width: 4),
-                  _tabBtn(1, 'ملاحظاتي (${notes.length})', c),
+                  _tabBtn(1, 'ملاحظاتي (${arNum(notes.length)})', c),
                 ],
               ),
             ),

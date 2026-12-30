@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../services/hijri_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
@@ -24,7 +25,7 @@ class HijriScreen extends StatelessWidget {
       'نوفمبر',
       'ديسمبر',
     ];
-    return '${d.day} ${months[d.month - 1]}';
+    return '${arNum(d.day)} ${months[d.month - 1]}';
   }
 
   @override
@@ -97,7 +98,7 @@ class HijriScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'الموافق ${_gregShort(now)} ${now.year} م',
+                      'الموافق ${_gregShort(now)} ${arNum(now.year)} م',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.88),
                         fontSize: 13.5,
@@ -145,7 +146,7 @@ class HijriScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       LuxuryToggleTile(
                         title: 'تذكير الأيام البيض',
-                        subtitle: 'تنبيه مساء يوم 12 و13 و14 من الشهر الهجري',
+                        subtitle: 'تنبيه مساء يوم ${arNum(12)} و${arNum(13)} و${arNum(14)} من الشهر الهجري',
                         icon: Icons.brightness_3_rounded,
                         value: settings.whiteDaysReminder,
                         onChanged: (v) async {
@@ -162,7 +163,7 @@ class HijriScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       LuxuryToggleTile(
                         title: 'تذكير الاثنين والخميس',
-                        subtitle: 'تنبيه مساء الأحد والأربعاء (الساعة 8:30 م)',
+                        subtitle: 'تنبيه مساء الأحد والأربعاء (الساعة ${arNum('8:30')} م)',
                         icon: Icons.wb_twilight_rounded,
                         value: settings.monThuReminder,
                         onChanged: (v) async {
@@ -195,7 +196,7 @@ class HijriScreen extends StatelessWidget {
                               size: 19, color: c.main),
                           const SizedBox(width: 8),
                           Text(
-                            'تقويم الشهر الحالي (${now.month} / ${now.year})',
+                            'تقويم الشهر الحالي (${arNum(now.month)} / ${arNum(now.year)})',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 15.5,
@@ -302,7 +303,7 @@ class HijriScreen extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    '${item.date.day}',
+                                    arNum(item.date.day),
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w800,
@@ -315,7 +316,7 @@ class HijriScreen extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    '${item.hijri.day}هـ',
+                                    '${arNum(item.hijri.day)}هـ',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,

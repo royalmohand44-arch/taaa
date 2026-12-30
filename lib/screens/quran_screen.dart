@@ -3,6 +3,7 @@ import '../widgets/app_motion.dart';
 import '../app_state.dart';
 import '../data/quran_calligraphy.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/photo_card.dart';
 import 'reader_screen.dart';
@@ -54,7 +55,7 @@ class _QuranScreenState extends State<QuranScreen> {
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
-            hintText: 'أدخل رقم الصفحة (1 - 604)',
+            hintText: 'أدخل رقم الصفحة (${arNum(1)} - ${arNum(604)})',
             prefixIcon: Icon(Icons.menu_book_rounded),
           ),
           onSubmitted: (v) {
@@ -147,7 +148,7 @@ class _QuranScreenState extends State<QuranScreen> {
                             ),
                           ),
                           icon: const Icon(Icons.bookmark_rounded, size: 16),
-                          label: Text('صفحة $lastPage'),
+                          label: Text('صفحة ${arNum(lastPage)}'),
                         ),
                       ],
                     ),
@@ -214,7 +215,7 @@ class _QuranScreenState extends State<QuranScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Text(
-                                'ص $lastPage',
+                                'ص ${arNum(lastPage)}',
                                 style: const TextStyle(
                                   color: Color(0xFFEADCD9),
                                   fontWeight: FontWeight.w800,
@@ -314,7 +315,7 @@ class _QuranScreenState extends State<QuranScreen> {
                                   const SizedBox(height: 1),
                                   Text(
                                     stopVerse != null
-                                        ? 'سورة ${stopVerse.surahName} • آية ${stopVerse.num} • صفحة ${stopVerse.page}'
+                                        ? 'سورة ${stopVerse.surahName} • آية ${arNum(stopVerse.num)} • صفحة ${arNum(stopVerse.page)}'
                                         : 'انقر على أي آية في المصحف ثم اختر «فاصل»',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -406,7 +407,7 @@ class _QuranScreenState extends State<QuranScreen> {
                           _revChip(2, 'مدنية', c),
                           const Spacer(),
                           Text(
-                            '${filteredSurahs.length} سورة',
+                            '${arNum(filteredSurahs.length)} سورة',
                             style: TextStyle(
                               fontSize: 12,
                               color: c.muted,
@@ -495,7 +496,7 @@ class _QuranScreenState extends State<QuranScreen> {
                                 ),
                               ),
                               subtitle: Text(
-                                '${s.typeArabic} • ${s.totalVerses} آية',
+                                '${s.typeArabic} • ${arNum(s.totalVerses)} آية',
                                 style: TextStyle(color: c.muted, fontSize: 12),
                               ),
                               trailing: Container(
@@ -558,7 +559,7 @@ class _QuranScreenState extends State<QuranScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'الجزء $juz',
+                              'الجزء ${arNum(juz)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,
@@ -567,7 +568,7 @@ class _QuranScreenState extends State<QuranScreen> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'ص $startPage – $endPage',
+                              'ص ${arNum(startPage)} – ${arNum(endPage)}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: c.muted,
@@ -686,7 +687,7 @@ class _QuranScreenState extends State<QuranScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'سورة ${v.surahName} • آية ${v.num}',
+                            'سورة ${v.surahName} • آية ${arNum(v.num)}',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,

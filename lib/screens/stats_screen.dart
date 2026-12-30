@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
 /// 100% local, privacy-preserving spiritual streak & weekly analytics screen.
@@ -100,7 +101,7 @@ class StatsScreen extends StatelessWidget {
                           children: [
                             Text(
                               streak > 0
-                                  ? 'سلسلة مستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+                                  ? 'سلسلة مستمرة: ${arNum(streak)} ${streak == 1 ? 'يوم' : 'أيام'}'
                                   : 'ابدأ سلسلتك اليوم',
                               style: const TextStyle(
                                 fontSize: 19,
@@ -148,28 +149,28 @@ class StatsScreen extends StatelessWidget {
                       c,
                       icon: Icons.mosque_rounded,
                       label: 'الصلوات المسجلة',
-                      value: '$todayPrayers / 5',
+                      value: '${arNum(todayPrayers)} / ${arNum(5)}',
                       color: c.main,
                     ),
                     _statTile(
                       c,
                       icon: Icons.menu_book_rounded,
                       label: 'صفحات المصحف',
-                      value: '$todayPages',
+                      value: arNum(todayPages),
                       color: c.gold,
                     ),
                     _statTile(
                       c,
                       icon: Icons.blur_circular_rounded,
                       label: 'التسبيحات',
-                      value: '$todayTasbih',
+                      value: arNum(todayTasbih),
                       color: const Color(0xFF6E1B2E),
                     ),
                     _statTile(
                       c,
                       icon: Icons.favorite_rounded,
                       label: 'الأذكار المقروءة',
-                      value: '$todayAdhkar',
+                      value: arNum(todayAdhkar),
                       color: c.main,
                     ),
                   ],
@@ -194,7 +195,7 @@ class StatsScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '$weekPrayers / 35',
+                              '${arNum(weekPrayers)} / ${arNum(35)}',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -226,7 +227,7 @@ class StatsScreen extends StatelessWidget {
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     Text(
-                                      '$prayers',
+                                      arNum(prayers),
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -288,13 +289,13 @@ class StatsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        _row(c, 'الصلوات', '$weekPrayers صلاة'),
+                        _row(c, 'الصلوات', '${arNum(weekPrayers)} صلاة'),
                         const Divider(height: 18),
-                        _row(c, 'القرآن الكريم', '$weekPages صفحة'),
+                        _row(c, 'القرآن الكريم', '${arNum(weekPages)} صفحة'),
                         const Divider(height: 18),
-                        _row(c, 'التسبيح والذكر', '$weekTasbih تسبيحة'),
+                        _row(c, 'التسبيح والذكر', '${arNum(weekTasbih)} تسبيحة'),
                         const Divider(height: 18),
-                        _row(c, 'الأذكار اليومية', '$weekAdhkar ذكر'),
+                        _row(c, 'الأذكار اليومية', '${arNum(weekAdhkar)} ذكر'),
                       ],
                     ),
                   ),

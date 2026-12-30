@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -64,7 +65,7 @@ class _NamesScreenState extends State<NamesScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'فَادْعُوهُ بِهَا • ${names.length} اسماً ومعناها',
+                              'فَادْعُوهُ بِهَا • ${arNum(names.length)} اسماً ومعناها',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.82),
                                 fontSize: 11.5,
@@ -105,7 +106,7 @@ class _NamesScreenState extends State<NamesScreen> {
                       backgroundColor: c.soft,
                       foregroundColor: c.main,
                       child: Text(
-                        '${i + 1}',
+                        arNum(i + 1),
                         style: const TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 12),
                       ),

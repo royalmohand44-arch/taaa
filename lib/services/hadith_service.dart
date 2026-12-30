@@ -33,6 +33,17 @@ class HadithService {
 
   static bool isLoaded(String collection) => _memoryCache.containsKey(collection);
 
+  /// Size (bytes) of the locally cached collection file — 0 when the
+  /// collection has never been downloaded. Shown in the UI so every
+  /// download displays its size (Phase 22).
+  static Future<int> collectionSizeBytes(String collection) async {
+    try {
+      final file = await _cacheFile(collection);
+      if (await file.exists()) return await file.length();
+    } catch (_) {}
+    return 0;
+  }
+
   static Future<File> _cacheFile(String collection) async {
     final dir = await getApplicationSupportDirectory();
     final folder = Directory('${dir.path}/hadith_cache');

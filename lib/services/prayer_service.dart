@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import '../data/cities.dart';
 import '../models/prayer_models.dart';
+import '../utils/arabic_numerals.dart';
 import 'cache_service.dart';
 import 'settings_service.dart';
 
@@ -245,14 +246,15 @@ class PrayerService {
     final h12 = t.hour == 0 ? 12 : (t.hour > 12 ? t.hour - 12 : t.hour);
     final mm = t.minute.toString().padLeft(2, '0');
     final suffix = t.hour >= 12 ? 'م' : 'ص';
-    return '${h12.toString().padLeft(2, '0')}:$mm $suffix';
+    // Phase 22: Arabic-Indic numerals everywhere in the app.
+    return arNum('${h12.toString().padLeft(2, '0')}:$mm $suffix');
   }
 
   static String formatCountdown(Duration d) {
-    if (d.isNegative) return '00:00:00';
+    if (d.isNegative) return arNum('00:00:00');
     final h = d.inHours.toString().padLeft(2, '0');
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    return arNum('$h:$m:$s');
   }
 }

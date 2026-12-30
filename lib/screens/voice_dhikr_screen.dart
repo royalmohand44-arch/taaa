@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../data/voice_dhikr.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
@@ -41,7 +42,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
   String _formatHour(int h) {
     final period = h >= 12 ? 'م' : 'ص';
     final display = h == 0 ? 12 : (h > 12 ? h - 12 : h);
-    return '$display:00 $period';
+    return '${arNum(display)}:٠٠ $period';
   }
 
   @override
@@ -122,7 +123,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'إجمالي الأذكار اليومية: $totalDaily مرة',
+                                      'إجمالي الأذكار اليومية: ${arNum(totalDaily)} مرة',
                                       style: TextStyle(
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w800,
@@ -324,7 +325,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                               ),
                                             ),
                                             Text(
-                                              '${item.seconds.toStringAsFixed(1)} ث',
+                                              '${arNum(item.seconds.toStringAsFixed(1)).replaceAll('.', '٫')} ث',
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 color: c.muted,
@@ -389,7 +390,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                                   BorderRadius.circular(10),
                                             ),
                                             child: Text(
-                                              preset == 0 ? 'إيقاف' : '$preset×',
+                                              preset == 0 ? 'إيقاف' : '${arNum(preset)}×',
                                               style: TextStyle(
                                                 fontSize: 11.2,
                                                 fontWeight: FontWeight.w800,
@@ -433,7 +434,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                         SizedBox(
                                           width: 30,
                                           child: Text(
-                                            '$count',
+                                            arNum(count),
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontSize: 14,

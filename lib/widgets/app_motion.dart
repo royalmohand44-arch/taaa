@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 /// Smooth page transition used across the app instead of the stock
-/// [MaterialPageRoute]: a gentle fade with a small upward slide.
-/// Lightweight (opacity/transform only, ~270ms) so it never weighs
-/// down navigation the way heavy animations do.
+/// [MaterialPageRoute]: a short slide only (no fade).
+///
+/// Phase 22 perf note: a fade over a full page forces an offscreen
+/// save-layer of the whole incoming screen every frame — that is what
+/// made navigation + the Mushaf feel heavy. A pure [SlideTransition]
+/// is a GPU transform of an already-rasterized surface, so it stays
+/// smooth without the layer cost.
 class AppSmoothRoute<T> extends PageRouteBuilder<T> {
   AppSmoothRoute({
     required Widget page,
@@ -21,15 +25,12 @@ class AppSmoothRoute<T> extends PageRouteBuilder<T> {
               curve: Curves.easeOutCubic,
               reverseCurve: Curves.easeInCubic,
             );
-            return FadeTransition(
-              opacity: Tween<double>(begin: 0.72, end: 1.0).animate(curved),
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.018),
-                  end: Offset.zero,
-                ).animate(curved),
-                child: child,
-              ),
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.018),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
             );
           },
         );
@@ -38,6 +39,10 @@ class AppSmoothRoute<T> extends PageRouteBuilder<T> {
 /// Subtle press feedback: the child scales down slightly while pressed
 /// and springs back on release. Uses [Listener] so it never consumes
 /// taps meant for inner InkWells/buttons.
+///
+/// Perf guidance (Phase 22): wrap only small/lightweight elements
+/// (rows, chips, tiles). Scaling a large photo card re-rasterizes the
+/// whole image each frame — heavy cards rely on InkWell splash instead.
 class AppPressScale extends StatefulWidget {
   final Widget child;
   final double scale;
@@ -79,9 +84,12 @@ class _AppPressScaleState extends State<AppPressScale> {
   }
 }
 
-/// Gentle staggered entrance (fade + 10px rise) for list items.
-/// Only the first 15 items animate; the rest render statically so
-/// long lists stay fast.
+/// Gentle staggered entrance (10px rise) for list items.
+///
+/// Phase 22 perf note: NO opacity here anymore — per-item [Opacity]
+/// forces a save-layer per card and was a visible source of scroll
+/// jank on long lists. Transform-only is rasterization-cheap.
+/// Only the first 10 items animate; the rest render statically.
 class AppEntrance extends StatelessWidget {
   final Widget child;
   final int index;
@@ -102,12 +110,9 @@ class AppEntrance extends StatelessWidget {
       duration: Duration(milliseconds: 165 + index * 12),
       builder: (context, t, child) {
         final clamped = t.clamp(0.0, 1.0);
-        return Opacity(
-          opacity: clamped,
-          child: Transform.translate(
-            offset: Offset(0, (1 - clamped) * 10),
-            child: child,
-          ),
+        return Transform.translate(
+          offset: Offset(0, (1 - clamped) * 8),
+          child: child,
         );
       },
       child: child,
