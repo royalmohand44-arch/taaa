@@ -57,25 +57,42 @@ class DataRepository {
       rawHisn = await rootBundle.loadString('assets/data/hisn.json');
       await cache.adhkarBox.put('hisn_json', rawHisn);
     }
-    hisn = (jsonDecode(rawHisn) as List<dynamic>)
+    final loadedHisn = (jsonDecode(rawHisn) as List<dynamic>)
         .map((e) => HisnItem.fromJson(e as Map<String, dynamic>))
+        .where((item) => item.isUsable)
         .toList();
 
-    // 3b. استكمال الأذكار الناقصة (ذكري مساء وباب أدعية قرآنية) من طبقة
-    // Dart نفسها — تصل كباتش OTA دون تغيير ملفات assets، مع منع أي تكرار.
-    final seenHisn = <String>{};
-    hisn = hisn.where((h) {
-      final key =
-          '${h.normalizedName}|${adhkarNorm(h.content)}|${h.count}';
-      return seenHisn.add(key);
-    }).toList();
-    for (final extra in kSupplementalHisnItems) {
-      final key =
-          '${extra.normalizedName}|${adhkarNorm(extra.content)}|${extra.count}';
-      if (seenHisn.add(key)) {
-        hisn.add(extra);
+    // دمج الأذكار مع منع تكرار النص داخل الباب نفسه، حتى لو اختلف
+    // تنسيق العدد أو المصدر. نحتفظ بترتيب أول ظهور ونكمّل الفضل/المرجع
+    // من السجل الآخر عند الحاجة، من غير حذف اختلافات النصوص الحقيقية.
+    final mergedHisn = <String, HisnItem>{};
+    void mergeHisn(HisnItem item) {
+      final key = '${adhkarNorm(item.name)}|${adhkarNorm(item.content)}';
+      final existing = mergedHisn[key];
+      if (existing == null) {
+        mergedHisn[key] = item;
+      } else {
+        mergedHisn[key] = existing.copyWith(
+          source: existing.source.isNotEmpty ? existing.source : item.source,
+          description: existing.description.isNotEmpty
+              ? existing.description
+              : item.description,
+          reference: existing.reference.isNotEmpty
+              ? existing.reference
+              : item.reference,
+        );
       }
     }
+
+    for (final item in loadedHisn) {
+      mergeHisn(item);
+    }
+
+    // استكمال الأذكار الناقصة من طبقة Dart نفسها، مع نفس منع التكرار.
+    for (final extra in kSupplementalHisnItems) {
+      mergeHisn(extra);
+    }
+    hisn = mergedHisn.values.toList();
 
     // 4. 99 Names of Allah
     final rawNames = await rootBundle.loadString('assets/data/names.json');
