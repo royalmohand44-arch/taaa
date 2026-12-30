@@ -203,7 +203,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                 const Text(
                                   'طاعة • نداء الصلاة',
                                   style: TextStyle(
-                                    fontFamily: AppFonts.tasees,
+                                    fontFamily: AppFonts.body,
                                     color: Color(0xFFEADCD9),
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
@@ -348,7 +348,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: AppFonts.display,
-                        fontFamilyFallback: [AppFonts.bunyaad, AppFonts.body],
+                        fontFamilyFallback: [AppFonts.body, AppFonts.body],
                         color: Color(0xFFEADCD9),
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -360,7 +360,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: AppFonts.display,
-                        fontFamilyFallback: [AppFonts.bunyaad, AppFonts.body],
+                        fontFamilyFallback: [AppFonts.body, AppFonts.body],
                         color: Color(0xFFEADCD9),
                         fontSize: 36,
                         fontWeight: FontWeight.w900,
