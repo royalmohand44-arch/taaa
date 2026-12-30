@@ -80,14 +80,14 @@ class TaaaBrand {
 /// and 5-prayer calligraphy.
 abstract final class AppFonts {
   /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
-  static const String body = 'Tajawal';
+  static const String body = 'ThickNaskhSwash';
 
   /// Primary iconic display font (`29LT Azahar Display AL TN Trial Black`).
   /// Always paired with fallback fonts for any missing glyphs/digits.
   static const String display = 'AzaharDisplay';
 
   /// Thick geometric modern Arabic display font (5 weights: 400–900; Arabic
-  /// glyphs + Arabic-Indic digits; paired with `Tajawal` fallback).
+  /// glyphs + Arabic-Indic digits; paired with `Thick Naskh Swash` fallback).
   static const String bunyaad = 'Bunyaad';
 
   /// Heritage Saudi Arabic display font (LGPL, full Arabic + Latin + digits).
@@ -102,12 +102,12 @@ abstract final class AppFonts {
 
 /// Typography hierarchy centered on **Azahar Display** as the primary brand
 /// & headline font, supported harmoniously by **Bunyaad**, **Tasees**,
-/// **Thmanyah Serif Text Bold**, and **Tajawal**:
+/// **Thmanyah Serif Text Bold**, and **Thick Naskh Swash**:
 /// - **AzaharDisplay**: Primary brand title, splash title & screen/AppBar titles.
 /// - **Bunyaad (Bold/ExtraBold/Black)**: Thick modern card headlines.
 /// - **Tasees**: Sacred/heritage titles, section headers & splash tagline.
 /// - **ThmanyahSerif**: Long reflective reading passages (Hadith, Adhkar).
-/// - **Tajawal**: Everyday UI copy, settings, metadata, chips, buttons & controls.
+/// - **Thick Naskh Swash**: Everyday UI copy, settings, metadata, chips, buttons & controls.
 abstract final class AppTextStyles {
   /// Splash app brand title (`طاعة`) — Primary Azahar Display.
   static TextStyle splashBrand(Color color) => TextStyle(
