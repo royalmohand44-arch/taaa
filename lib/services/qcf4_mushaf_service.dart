@@ -314,11 +314,8 @@ class Qcf4MushafService {
             final expectedCodePoint = expectedLine[lineGlyphs.length];
             if (codePoint != expectedCodePoint) {
               throw StateError(
-                'عدم تطابق رمز الصفحة $page في السطر ' +
-                    (lineIndex + 1).toString() +
-                    '، الموضع ' +
-                    (lineGlyphs.length + 1).toString() +
-                    '.',
+                'عدم تطابق رمز الصفحة $page في السطر ${lineIndex + 1}، '
+                'الموضع ${lineGlyphs.length + 1}.',
               );
             }
             lineGlyphs.add(

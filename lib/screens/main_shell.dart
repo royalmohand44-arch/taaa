@@ -27,7 +27,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   static const String _tourDoneKey = 'taaa_spotlight_tour_done_v1';
 
   int _index = 0;
@@ -38,11 +38,23 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final services = AppServices.of(context);
+    services.notifications.scheduleIfStale(
+      settings: services.settings,
+      prayerService: services.prayer,
+    );
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     MainShell.replayTourTrigger.removeListener(_onReplayTourRequested);
     super.dispose();
   }

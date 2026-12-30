@@ -7,7 +7,6 @@ import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
-import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -533,58 +532,6 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
         ),
       ),
       ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String trailing;
-  final bool goldAccent;
-
-  const _SectionHeader({
-    required this.icon,
-    required this.title,
-    required this.trailing,
-    this.goldAccent = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.appColors;
-    final accent = goldAccent ? c.gold : c.main;
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 17, color: accent),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: c.text,
-            ),
-          ),
-        ),
-        Text(
-          trailing,
-          style: TextStyle(
-            fontSize: 12,
-            color: c.muted,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,13 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../data/adhan_voices.dart';
 import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/prayer_day_curve.dart';
@@ -26,7 +24,6 @@ class _PrayerScreenState extends State<PrayerScreen>
 
   int _tab = 0; // 0 = adhan & voices, 1 = log, 2 = monthly & calc
   bool _gpsLoading = false;
-  bool _overlayGranted = false;
   bool _batteryIgnoring = false;
   List<String>? _aladhanTimes;
   bool _apiLoading = false;
@@ -54,12 +51,10 @@ class _PrayerScreenState extends State<PrayerScreen>
   Future<void> _checkOverlayPermission() async {
     if (!Platform.isAndroid) return;
     try {
-      final ok = await _overlayChannel.invokeMethod<bool>('canDrawOverlays');
       final bat = await _overlayChannel
           .invokeMethod<bool>('isIgnoringBatteryOptimizations');
       if (mounted) {
         setState(() {
-          _overlayGranted = ok == true;
           _batteryIgnoring = bat == true;
         });
       }
@@ -70,32 +65,6 @@ class _PrayerScreenState extends State<PrayerScreen>
     if (!Platform.isAndroid) return;
     try {
       await _overlayChannel.invokeMethod('openBatteryOptimizationSettings');
-    } catch (_) {}
-  }
-
-  Future<void> _testNativeOverlay() async {
-    if (!Platform.isAndroid) return;
-    try {
-      final services = AppServices.of(context);
-      final voice = findAdhanVoice(services.settings.adhanVoiceForPrayer(3));
-      final ok = await _overlayChannel.invokeMethod<bool>(
-        'testOverlayNow',
-        {
-          'prayerName': 'العصر',
-          'prayerIndex': 3,
-          'playSound': true,
-          'playDuaa': services.settings.postAdhanDuaaEnabled,
-          'voiceName': voice.name,
-        },
-      );
-      if (!mounted) return;
-      if (ok != true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تأكد من تفعيل إذن «العرض فوق التطبيقات» أولاً'),
-          ),
-        );
-      }
     } catch (_) {}
   }
 
@@ -351,26 +320,6 @@ class _PrayerScreenState extends State<PrayerScreen>
           ),
         );
       },
-    );
-  }
-
-  Future<void> _requestOverlayPermission() async {
-    if (!Platform.isAndroid) return;
-    try {
-      await _overlayChannel.invokeMethod('requestOverlayPermission');
-    } catch (_) {}
-  }
-
-  void _openOverlay(int prayerIdx, String name, String timeLabel) {
-    Navigator.of(context).push(
-      AppSmoothRoute(
-        fullscreenDialog: true,
-        page: AdhanOverlayScreen(
-          prayerName: name,
-          prayerIndex: prayerIdx,
-          timeLabel: timeLabel,
-        ),
-      ),
     );
   }
 

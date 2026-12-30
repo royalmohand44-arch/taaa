@@ -21,16 +21,15 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * Single authoritative receiver at exact prayer timestamps when the native
- * full-screen overlay is active:
+ * Single authoritative receiver for Android prayer alarms:
  * - Persists scheduled overlay alarms (without touching flutter_local_notifications)
  *   in SharedPreferences so BOOT_COMPLETED / MY_PACKAGE_REPLACED can reschedule
- *   future alarms cleanly while respecting timezone & overlay permission state.
+ *   future alarms cleanly while respecting timezone changes.
  * - Deduplicates repeated broadcasts and prevents duplicate AlarmManager entries.
  * - When "Display over other apps" is granted: cancels competing exact-prayer
  *   notifications only (999, 1000..1099, 2000..2099 — never pre-prayer 3000+ or
  *   fasting 4000+) and launches [AdhanOverlayService] exclusively.
- * - When overlay permission is NOT granted at fire time (e.g. revoked after
+ * - When overlay permission is NOT granted at fire time:
  *   scheduling): posts a single fallback notification using a deterministic
  *   (epochDay, prayerIndex) ID and strictly respects [EXTRA_PLAY_SOUND] by
  *   routing muted alerts to the silent channel.
@@ -67,7 +66,8 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             val epochDay: Long,
             val playSound: Boolean,
             val playDuaa: Boolean,
-            val voiceName: String
+            val voiceName: String,
+            val voicePath: String
         )
 
         /** Exact deterministic ID shared with lib/services/notification_service.dart (1000..1069). */
@@ -103,7 +103,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
         ) {
             cancelPendingIntentsOnly(context)
             val now = System.currentTimeMillis()
-            val canOverlay = canDrawOverlays(context)
 
             val seenKeys = mutableSetOf<String>()
             val cleaned = mutableListOf<PersistedAlarm>()
@@ -116,6 +115,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 val playSound = (item["playSound"] as? Boolean) ?: true
                 val playDuaa = (item["playDuaa"] as? Boolean) ?: true
                 val voiceName = (item["voiceName"] as? String) ?: ""
+                val voicePath = (item["voicePath"] as? String) ?: ""
 
                 val key = "${epochDay}_${prayerIndex}"
                 if (!seenKeys.add(key)) continue
@@ -127,29 +127,25 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                         epochDay = epochDay,
                         playSound = playSound,
                         playDuaa = playDuaa,
-                        voiceName = voiceName
+                        voiceName = voiceName,
+                        voicePath = voicePath
                     )
                 )
             }
 
             cleaned.sortBy { it.timestampMs }
-            val limited = cleaned.take(MAX_ALARMS)
 
             val tz = TimeZone.getDefault()
-            val json = serializeAlarms(limited)
+            val json = serializeAlarms(cleaned)
             prefs(context).edit()
                 .putBoolean(KEY_ALERTS_ENABLED, true)
-                .putBoolean(KEY_OVERLAY_ACTIVE, canOverlay && limited.isNotEmpty())
+                .putBoolean(KEY_OVERLAY_ACTIVE, cleaned.isNotEmpty())
                 .putString(KEY_ALARMS_JSON, json)
                 .putString(KEY_TZ_ID, tz.id)
                 .putInt(KEY_TZ_OFFSET_MS, tz.getOffset(now))
                 .apply()
 
-            if (!canOverlay || limited.isEmpty()) {
-                return
-            }
-
-            registerAlarms(context, limited)
+            if (cleaned.isNotEmpty()) registerAlarms(context, cleaned)
         }
 
         /**
@@ -210,6 +206,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                     putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, alarm.playSound)
                     putExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, alarm.playDuaa)
                     putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, alarm.voiceName)
+                    putExtra(AdhanOverlayService.EXTRA_VOICE_PATH, alarm.voicePath)
                 }
                 val pi = PendingIntent.getBroadcast(
                     context,
@@ -238,13 +235,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 return
             }
 
-            // Respect current overlay permission state after reboot/update.
-            // Never touch local notifications scheduled by flutter_local_notifications.
-            if (!canDrawOverlays(context)) {
-                cancelPendingIntentsOnly(context)
-                return
-            }
-
             val now = System.currentTimeMillis()
             val tz = TimeZone.getDefault()
             val savedTzId = p.getString(KEY_TZ_ID, null)
@@ -267,7 +257,6 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 .filter { it.timestampMs > now + 5_000L }
                 .sortedBy { it.timestampMs }
                 .filter { seenKeys.add("${it.epochDay}_${it.prayerIndex}") }
-                .take(MAX_ALARMS)
 
             cancelPendingIntentsOnly(context)
             if (future.isEmpty()) {
@@ -298,6 +287,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                         put("playSound", a.playSound)
                         put("playDuaa", a.playDuaa)
                         put("voiceName", a.voiceName)
+                        put("voicePath", a.voicePath)
                     }
                 )
             }
@@ -322,7 +312,8 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                             epochDay = epDay,
                             playSound = obj.optBoolean("playSound", true),
                             playDuaa = obj.optBoolean("playDuaa", true),
-                            voiceName = obj.optString("voiceName", "")
+                            voiceName = obj.optString("voiceName", ""),
+                            voicePath = obj.optString("voicePath", "")
                         )
                     )
                 }
@@ -442,6 +433,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
         val playSound = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, true)
         val playDuaa = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, true)
         val voiceName = intent.getStringExtra(AdhanOverlayService.EXTRA_VOICE_NAME) ?: ""
+        val voicePath = intent.getStringExtra(AdhanOverlayService.EXTRA_VOICE_PATH) ?: ""
 
         // Ignore duplicate broadcasts for the same prayer within 90 seconds
         if (shouldSuppressDuplicateFire(context, epochDay, prayerIndex, now)) {
@@ -482,6 +474,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
 
             nm.cancel(notifId)
             nm.notify(notifId, builder.build())
+            reschedulePersistedAlarms(context, isTimezoneChanged = false)
             return
         }
 
@@ -517,6 +510,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 putExtra(AdhanActivity.EXTRA_PLAY_SOUND, playSound)
                 putExtra(AdhanActivity.EXTRA_PLAY_DUAA, playDuaa)
                 putExtra(AdhanActivity.EXTRA_VOICE_NAME, voiceName)
+                putExtra(AdhanActivity.EXTRA_VOICE_PATH, voicePath)
             }
             val fullScreenPi = PendingIntent.getActivity(
                 context,
@@ -549,6 +543,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
             putExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, playDuaa)
             putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, voiceName)
+            putExtra(AdhanOverlayService.EXTRA_VOICE_PATH, voicePath)
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

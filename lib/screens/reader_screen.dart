@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -79,14 +78,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final services = AppServices.of(context);
     _services = services;
     final settings = services.settings;
-    if (_toneOverride == null) {
-      _toneOverride = switch (settings.readerToneDefault) {
-        'parchment' => _ReaderTone.pure,
-        'pure' => _ReaderTone.pure,
-        'night' => _ReaderTone.night,
-        _ => null,
-      };
-    }
+    _toneOverride ??= switch (settings.readerToneDefault) {
+      'parchment' => _ReaderTone.pure,
+      'pure' => _ReaderTone.pure,
+      'night' => _ReaderTone.night,
+      _ => null,
+    };
     if (!_wakelockInitialized) {
       _wakelockInitialized = true;
       if (settings.keepScreenOn) {
@@ -1341,7 +1338,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'تهيئة صفحة المصحف ' + _arabicDigits(pageNumber),
+                  'تهيئة صفحة المصحف ${_arabicDigits(pageNumber)}',
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
               ],
@@ -1820,7 +1817,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 spacing: 4,
                                 children: [1, 3, 5, 0].map((m) {
                                   final active = repeat == m;
-                                  final lbl = m == 0 ? '∞' : '${m}×';
+                                  final lbl = m == 0 ? '∞' : '$m×';
                                   return InkWell(
                                     borderRadius: BorderRadius.circular(10),
                                     onTap: () {

@@ -1,7 +1,8 @@
 name: Shorebird Publish Verified Release Artifact (TAAA-APK)
 
 # Manual dispatch ONLY — publishes an ALREADY-BUILT, Shorebird-registered release
-# artifact to royalmohand44-arch/TAAA-APK WITHOUT re-running `shorebird release android`.
+# artifact to the source repository and optionally mirrors it to TAAA-APK WITHOUT
+# re-running `shorebird release android`.
 # Useful when a baseline release succeeded with publish_to_taaa_apk=false.
 on:
   workflow_dispatch:
@@ -27,7 +28,7 @@ on:
         required: false
         default: "إصدار كامل متوافق مع تحديثات Shorebird OTA."
       publish_to_taaa_apk:
-        description: "Publish verified APK & AAB to royalmohand44-arch/TAAA-APK (false = verify artifact only)"
+        description: "Also publish the verified APK & AAB to the TAAA-APK mirror (source release is always published)"
         type: boolean
         required: false
         default: false
@@ -174,6 +175,32 @@ jobs:
             echo "- **Fingerprint Match:** ${MATCH_STATUS}"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Publish Direct Release APK to current repository (Latest 1-tap download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          VERSIONED_APK="out/MR1-TAAA-${VERSION}.apk"
+          cp out/MR1-TAAA.apk "$VERSIONED_APK"
+          ASSETS="out/MR1-TAAA.apk ${VERSIONED_APK} out/app-release.aab"
+          BODY="$(printf -- "## طاعة | TAA'A v%s (Build %s)\n\n%s\n\n### التحميل المباشر (أندرويد)\n- اضغط على **\`MR1-TAAA.apk\`** أو **\`MR1-TAAA-%s.apk\`** للتحميل والتثبيت المباشر (ترقية فوق النسخة الحالية بنفس التوقيع بدون حذف بيانات).\n- يتضمن الملف **\`app-release.aab\`** لحزمة Google Play.\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES" "$VERSION")"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
+          else
+            gh release create "$TAG" $ASSETS \
+              --repo "$REPO" \
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
+              --notes "$BODY" \
+              --latest
+          fi
+          echo "::notice::DIRECT_LATEST_TAG=${TAG}"
+
       - name: Publish Release to royalmohand44-arch/TAAA-APK
         if: ${{ inputs.publish_to_taaa_apk == true }}
         env:
@@ -201,30 +228,3 @@ jobs:
               --latest
           fi
           echo "::notice::PUBLISHED_TAAA_APK_TAG=${TAG}"
-
-      - name: Publish Direct Release APK to current repository (Latest 1-tap download)
-        if: ${{ inputs.publish_to_taaa_apk == false }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
-          BUILD: ${{ inputs.build_number }}
-          NOTES: ${{ inputs.release_notes }}
-        run: |
-          set -euo pipefail
-          TAG="v${VERSION}"
-          VERSIONED_APK="out/MR1-TAAA-${VERSION}.apk"
-          cp out/MR1-TAAA.apk "$VERSIONED_APK"
-          ASSETS="out/MR1-TAAA.apk ${VERSIONED_APK} out/app-release.aab"
-          BODY="$(printf -- "## طاعة | TAA'A v%s (Build %s)\n\n%s\n\n### التحميل المباشر (أندرويد)\n- اضغط على **\`MR1-TAAA.apk\`** أو **\`MR1-TAAA-%s.apk\`** للتحميل والتثبيت المباشر (ترقية فوق النسخة الحالية بنفس التوقيع بدون حذف بيانات).\n- يتضمن الملف **\`app-release.aab\`** لحزمة Google Play.\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES" "$VERSION")"
-          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" $ASSETS --repo "$REPO" --clobber
-            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
-          else
-            gh release create "$TAG" $ASSETS \
-              --repo "$REPO" \
-              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
-              --notes "$BODY" \
-              --latest
-          fi
-          echo "::notice::DIRECT_LATEST_TAG=${TAG}"

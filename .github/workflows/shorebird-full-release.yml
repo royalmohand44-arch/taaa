@@ -13,7 +13,7 @@ on:
         required: false
         default: "إصدار كامل متوافق مع تحديثات Shorebird OTA."
       publish_to_taaa_apk:
-        description: "Publish APK & AAB to royalmohand44-arch/TAAA-APK"
+        description: "Also publish the APK & AAB to the TAAA-APK mirror (the source release is always published)"
         type: boolean
         required: false
         default: false
@@ -426,6 +426,42 @@ jobs:
           path: out/
           retention-days: 90
 
+      - name: Publish direct APK release in this repository
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD: ${{ steps.meta.outputs.build }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          BODY="$(cat <<EOF
+          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
+
+          ${NOTES}
+
+          ### تحميل أندرويد مباشر
+          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
+          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
+          - نسخة Google Play: **app-release.aab**
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )"
+          ASSETS=(out/MR1-TAAA.apk out/app-release.aab)
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --repo "$REPO" \
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
+              --notes "$BODY" \
+              --latest
+          fi
+          echo "::notice::DIRECT_LATEST_TAG=${TAG}"
+
       - name: Publish Release to royalmohand44-arch/TAAA-APK (optional)
         if: ${{ inputs.publish_to_taaa_apk == true && inputs.dry_run != true }}
         env:
@@ -463,39 +499,3 @@ jobs:
               --notes "$BODY" \
               --latest
           fi
-
-      - name: Publish direct APK release in this repository
-        if: ${{ inputs.publish_to_taaa_apk != true && inputs.dry_run != true }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          VERSION: ${{ steps.meta.outputs.version }}
-          BUILD: ${{ steps.meta.outputs.build }}
-          NOTES: ${{ inputs.release_notes }}
-        run: |
-          set -euo pipefail
-          TAG="v${VERSION}"
-          BODY="$(cat <<EOF
-          ## طاعة | TAA'A v${VERSION} (Build ${BUILD})
-
-          ${NOTES}
-
-          ### تحميل أندرويد مباشر
-          - حمّل ملف **MR1-TAAA.apk** لتثبيت التحديث فوق النسخة الحالية بنفس التوقيع ورقم البناء الجديد.
-          - تم التحقق من تطابق بصمة شهادة الإصدار السابقة.
-          - نسخة Google Play: **app-release.aab**
-          - تطوير وتصميم: **MR1 | مهند**
-          EOF
-          )"
-          ASSETS=(out/MR1-TAAA.apk out/app-release.aab)
-          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${ASSETS[@]}" --repo "$REPO" --clobber
-            gh release edit "$TAG" --repo "$REPO" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$BODY" --prerelease=false --latest
-          else
-            gh release create "$TAG" "${ASSETS[@]}" \
-              --repo "$REPO" \
-              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
-              --notes "$BODY" \
-              --latest
-          fi
-          echo "::notice::DIRECT_LATEST_TAG=${TAG}"

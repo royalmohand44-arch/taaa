@@ -41,7 +41,6 @@ class TaaaPhotoFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.appColors;
     final palette = colors ??
         const [TaaaBrand.royalBurgundy, TaaaBrand.darkWine];
     return DecoratedBox(

@@ -13,7 +13,7 @@ class AudioService extends ChangeNotifier {
   String? currentTitle;
   String? currentSubtitle;
   String? currentId;
-  /// Currently playing ayah key `"surah:ayah"`, or null if not playing an ayah.
+  /// Currently playing ayah key ("surah:ayah"), or null if not playing an ayah.
   String? playingAyahKey;
   /// Invoked when an individual ayah finishes so the reader can auto-advance.
   VoidCallback? onAyahCompleted;
@@ -27,7 +27,7 @@ class AudioService extends ChangeNotifier {
   final Set<String> downloadedVoices = {kDefaultAdhanId};
   final Map<String, int> downloadProgress = {};
 
-  /// Downloaded Quran surah keys: "<reciterId>:<surahId>"
+  /// Downloaded Quran surah keys: `<reciterId>:<surahId>`
   final Set<String> downloadedSurahs = {};
   final Map<String, int> surahDownloadProgress = {};
 
@@ -268,6 +268,18 @@ class AudioService extends ChangeNotifier {
       } catch (_) {}
     }
     await playStream(id: id, title: title, subtitle: subtitle, url: url);
+  }
+
+  /// Returns the on-device file for a selected downloaded Adhan voice.
+  /// A null result means the bundled default voice should be used.
+  Future<String?> getAdhanVoicePath(String voiceId) async {
+    final voice = findAdhanVoice(voiceId);
+    if (voice.bundled) return null;
+    try {
+      final file = await _voiceFile(voice);
+      if (await file.exists() && await file.length() > 1024) return file.path;
+    } catch (_) {}
+    return null;
   }
 
   Future<void> refreshDownloadedVoices() async {

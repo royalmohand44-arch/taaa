@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
-import '../services/backup_service.dart';
-import '../services/settings_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/instagram_icon.dart';
@@ -18,37 +15,6 @@ import '../widgets/ambient_soft_backdrop.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  Future<void> _confirmResetPrefs(
-      BuildContext context, SettingsService settings) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('إعادة ضبط التفضيلات؟'),
-        content: const Text(
-          'سيتم إعادة ضبط المظهر وحجم الخط وخيارات القراءة والسبحة فقط.\nلن يُحذف الفاصل أو سجل الصلاة أو تقدم الختمة.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('إعادة الضبط'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await settings.resetDisplayPreferences();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تمت إعادة ضبط التفضيلات بنجاح')),
-        );
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -762,58 +728,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showRestoreDialog(
-    BuildContext context,
-    AppServices services,
-  ) async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('استعادة نسخة احتياطية'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 6,
-          decoration: const InputDecoration(
-            hintText: 'الصق نص النسخة الاحتياطية (JSON) هنا…',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('استعادة'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && ctrl.text.trim().isNotEmpty && context.mounted) {
-      try {
-        await BackupService.restoreFromJson(
-          rawJson: ctrl.text,
-          settings: services.settings,
-          cache: services.cache,
-        );
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تمت استعادة بياناتك بنجاح')),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر الاستعادة: $e')),
-          );
-        }
-      }
-    }
-    ctrl.dispose();
-  }
-
   Widget _sectionCard({
     required AppColors c,
     required IconData icon,
@@ -848,33 +762,4 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _paletteChip(
-      SettingsService settings, AppPalette palette, String label, Color dot) {
-    final active = settings.palette == palette;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      avatar: CircleAvatar(backgroundColor: dot, radius: 8),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      onSelected: (_) => settings.setPalette(palette),
-    );
-  }
-
-  Widget _toneChip(
-      SettingsService settings, String value, String label, AppColors c) {
-    final active = settings.readerToneDefault == value;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      selectedColor: c.main,
-      label: Text(
-        label,
-        style: TextStyle(
-          color: active ? Colors.white : c.text,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      onSelected: (_) => settings.setReaderToneDefault(value),
-    );
-  }
 }
