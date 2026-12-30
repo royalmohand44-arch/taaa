@@ -198,7 +198,6 @@ class _MainShellState extends State<MainShell>
   void _setTab(int i) {
     if (i == _index) return;
     setState(() => _index = i);
-    _tabFade.forward(from: 0);
   }
 
   @override
@@ -220,14 +219,11 @@ class _MainShellState extends State<MainShell>
     // Zero-lag tab switching keeping scroll positions alive, with a
     // short soft fade (180ms) on the freshly shown page only. The
     // IndexedStack itself is never remounted, so no state is lost.
-    final animatedPages = FadeTransition(
-      opacity: Tween<double>(begin: 0.78, end: 1.0).animate(
-        CurvedAnimation(parent: _tabFade, curve: Curves.easeOut),
-      ),
-      child: IndexedStack(
-        index: _index,
-        children: pages,
-      ),
+    // Keep tab changes immediate. A full-screen opacity layer on top of the
+    // IndexedStack caused unnecessary compositing while scrolling each tab.
+    final animatedPages = IndexedStack(
+      index: _index,
+      children: pages,
     );
 
     if (isTablet) {
