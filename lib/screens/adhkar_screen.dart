@@ -795,7 +795,6 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                 final target = item.count <= 0 ? 1 : item.count;
                 final left = _left[i] ?? target;
                 final done = left <= 0;
-                final read = (target - left).clamp(0, target);
                 final virtue = adhkarVirtueFor(item);
 
                 return Padding(
@@ -847,41 +846,30 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                             ),
                           ),
                           if (virtue.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 9,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.gold.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: c.gold.withValues(alpha: 0.22),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(height: 7),
+                            Text.rich(
+                              TextSpan(
                                 children: [
-                                  Icon(
-                                    Icons.auto_awesome_rounded,
-                                    size: 15,
-                                    color: c.gold,
+                                  TextSpan(
+                                    text: 'فضل الذكر: ',
+                                    style: TextStyle(
+                                      color: c.gold,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
-                                  const SizedBox(width: 7),
-                                  Expanded(
-                                    child: Text(
-                                      virtue,
-                                      style: TextStyle(
-                                        color:
-                                            c.text.withValues(alpha: 0.82),
-                                        fontSize: 12.5,
-                                        height: 1.55,
-                                      ),
+                                  TextSpan(
+                                    text: virtue,
+                                    style: TextStyle(
+                                      color: c.text.withValues(alpha: 0.78),
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ],
+                              ),
+                              textAlign: TextAlign.start,
+                              style: const TextStyle(
+                                fontSize: 11.8,
+                                height: 1.5,
                               ),
                             ),
                           ],
@@ -892,12 +880,33 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                                 scale: done ? 1.025 : 1.0,
                                 duration: const Duration(milliseconds: 120),
                                 curve: Curves.easeOutCubic,
-                                child: LuxuryStatusBadge(
-                                label: done
-                                    ? 'تم الذكر • $target / $target'
-                                    : 'التكرار: $read / $target',
-                                active: done,
-                                icon: Icons.verified_rounded,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 34,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: done
+                                        ? c.gold.withValues(alpha: 0.16)
+                                        : c.main.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Text(
+                                    '$left',
+                                    style: TextStyle(
+                                      color: done ? c.gold : c.main,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                               const Spacer(),
