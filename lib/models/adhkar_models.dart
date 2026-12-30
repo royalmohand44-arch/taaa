@@ -78,7 +78,7 @@ class HisnItem {
       name: (json['name'] ?? json['category'] ?? '').toString().trim(),
       content: (json['content'] ?? '')
           .toString()
-          .replaceAll('\\r\\n', '\\n')
+          .replaceAll('\r\n', '\n')
           .trim(),
       count: countValue != null && countValue > 0 ? countValue : 1,
       source: (json['source'] ?? reference).toString().trim(),
