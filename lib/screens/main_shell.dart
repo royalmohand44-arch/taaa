@@ -42,7 +42,7 @@ class _MainShellState extends State<MainShell>
     super.initState();
     _tabFade = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 145),
       value: 1.0,
     );
     MainShell.replayTourTrigger.addListener(_onReplayTourRequested);
@@ -221,7 +221,7 @@ class _MainShellState extends State<MainShell>
     // short soft fade (180ms) on the freshly shown page only. The
     // IndexedStack itself is never remounted, so no state is lost.
     final animatedPages = FadeTransition(
-      opacity: Tween<double>(begin: 0.55, end: 1.0).animate(
+      opacity: Tween<double>(begin: 0.78, end: 1.0).animate(
         CurvedAnimation(parent: _tabFade, curve: Curves.easeOut),
       ),
       child: IndexedStack(
