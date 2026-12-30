@@ -781,7 +781,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: ListView.builder(
         controller: _scroll,
         padding: EdgeInsets.fromLTRB(
           14,
@@ -789,8 +789,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           14,
           28 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: Column(
-          children: List.generate(widget.items.length, (i) {
+        itemCount: widget.items.length,
+        itemBuilder: (context, i) {
                 final item = widget.items[i];
                 final target = item.count <= 0 ? 1 : item.count;
                 final left = _left[i] ?? target;
@@ -947,8 +947,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                   ),
                 ),
               );
-          }),
-        ),
+          
+        },
       ),
     ),
     );
