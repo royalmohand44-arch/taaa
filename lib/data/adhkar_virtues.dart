@@ -730,7 +730,7 @@ String adhkarVirtueFor(HisnItem item) {
       return rule.virtue;
     }
   }
-  return '';
+  return item.description;
 }
 
 /// الأذكار المستكملة الناقصة في بياناتنا الحالية، مأخوذة من حيث
