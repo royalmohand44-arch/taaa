@@ -113,6 +113,10 @@ flutter:
     - family: ElgharibAlBasmala
       fonts:
         - asset: assets/fonts/Elgharib-Al-Basmala.ttf
+    - family: MilanTitles
+      fonts:
+        - asset: assets/fonts/Milan_Titles_Black.otf
+          weight: 900
     - family: AzaharDisplay
       fonts:
         - asset: assets/fonts/29lt-azahar-display-al-tn-trial-black.otf
