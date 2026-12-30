@@ -101,18 +101,18 @@ abstract final class AppFonts {
 }
 
 /// Typography hierarchy centered on **Azahar Display** as the primary brand
-/// & headline font, supported harmoniously by **Bunyaad**, **Tasees**,
+/// & headline font, supported harmoniously by
 /// **Thmanyah Serif Text Bold**, and **Thick Naskh Swash**:
 /// - **AzaharDisplay**: Primary brand title, splash title & screen/AppBar titles.
-/// - **Bunyaad (Bold/ExtraBold/Black)**: Thick modern card headlines.
-/// - **Tasees**: Sacred/heritage titles, section headers & splash tagline.
+/// - **Thick Naskh Swash**: Everyday Arabic UI typography.
+/// - **Azahar Display**: Brand and display headings.
 /// - **ThmanyahSerif**: Long reflective reading passages (Hadith, Adhkar).
 /// - **Thick Naskh Swash**: Everyday UI copy, settings, metadata, chips, buttons & controls.
 abstract final class AppTextStyles {
   /// Splash app brand title (`طاعة`) — Primary Azahar Display.
   static TextStyle splashBrand(Color color) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
         fontSize: 44,
         fontWeight: FontWeight.w900,
         height: 1.24,
@@ -121,7 +121,7 @@ abstract final class AppTextStyles {
 
   /// Splash subtitle tagline (`الصلاة • القرآن • الأذكار`).
   static TextStyle splashTagline(Color color) => TextStyle(
-        fontFamily: AppFonts.tasees,
+        fontFamily: AppFonts.body,
         fontSize: 15,
         fontWeight: FontWeight.w400,
         height: 1.4,
@@ -131,7 +131,7 @@ abstract final class AppTextStyles {
   /// Primary brand / main shell headers (`طاعة`, `المزيد`) — Azahar Display.
   static TextStyle brandTitle(Color color, {double size = 24}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.28,
@@ -141,7 +141,7 @@ abstract final class AppTextStyles {
   /// Primary screen & AppBar titles (Prayer, Quran, Adhkar, etc.) — Azahar Display.
   static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.bunyaad, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.30,
@@ -151,7 +151,7 @@ abstract final class AppTextStyles {
   /// Heritage Arabic section headings across screens.
   static TextStyle sectionHeading(Color color, {double size = 16.5}) =>
       TextStyle(
-        fontFamily: AppFonts.tasees,
+        fontFamily: AppFonts.body,
         fontSize: size,
         fontWeight: FontWeight.w700,
         height: 1.36,
@@ -165,7 +165,7 @@ abstract final class AppTextStyles {
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.bunyaad,
+        fontFamily: AppFonts.body,
         fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -181,7 +181,7 @@ abstract final class AppTextStyles {
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.tasees,
+        fontFamily: AppFonts.body,
         fontSize: size,
         fontWeight: FontWeight.w700,
         height: 1.38,
