@@ -82,9 +82,12 @@ abstract final class AppFonts {
   /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
   static const String body = 'ThickNaskhSwash';
 
-  /// Primary iconic display font (`29LT Azahar Display AL TN Trial Black`).
+  /// Primary title font (Milan Titles Black).
   /// Always paired with fallback fonts for any missing glyphs/digits.
-  static const String display = 'AzaharDisplay';
+  static const String display = 'MilanTitles';
+
+  /// Secondary headings and display-card headings.
+  static const String subheading = 'AzaharDisplay';
 
   /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
   static const String thmanyah = 'ThmanyahSerif';
@@ -93,10 +96,11 @@ abstract final class AppFonts {
   static const String quran = 'UthmanicHafs';
 }
 
-/// Typography hierarchy centered on **Azahar Display** as the primary brand
-/// & headline font, supported harmoniously by
-/// **Thmanyah Serif Text Bold**, and **Thick Naskh Swash**:
-/// - **AzaharDisplay**: Primary brand title, splash title & screen/AppBar titles.
+/// Typography hierarchy: Milan Titles for primary headings, Azahar Display
+/// for secondary headings, Thmanyah Serif for reflective reading, and
+/// Thick Naskh Swash for general UI text:
+/// - **MilanTitles**: Primary brand title, splash title & screen/AppBar titles.
+/// - **AzaharDisplay**: Secondary and card headings.
 /// - **Thick Naskh Swash**: Everyday Arabic UI typography.
 /// - **Azahar Display**: Brand and display headings.
 /// - **ThmanyahSerif**: Long reflective reading passages (Hadith, Adhkar).
@@ -144,7 +148,8 @@ abstract final class AppTextStyles {
   /// Heritage Arabic section headings across screens.
   static TextStyle sectionHeading(Color color, {double size = 16.5}) =>
       TextStyle(
-        fontFamily: AppFonts.body,
+        fontFamily: AppFonts.subheading,
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w700,
         height: 1.36,
@@ -158,7 +163,7 @@ abstract final class AppTextStyles {
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.body,
+        fontFamily: AppFonts.subheading,
         fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w800,
@@ -174,7 +179,8 @@ abstract final class AppTextStyles {
     List<Shadow>? shadows,
   }) =>
       TextStyle(
-        fontFamily: AppFonts.body,
+        fontFamily: AppFonts.subheading,
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w700,
         height: 1.38,
