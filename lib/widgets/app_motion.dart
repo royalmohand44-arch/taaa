@@ -11,8 +11,8 @@ class AppSmoothRoute<T> extends PageRouteBuilder<T> {
     super.fullscreenDialog,
     super.maintainState,
   }) : super(
-          transitionDuration: const Duration(milliseconds: 190),
-          reverseTransitionDuration: const Duration(milliseconds: 160),
+          transitionDuration: const Duration(milliseconds: 155),
+          reverseTransitionDuration: const Duration(milliseconds: 130),
           pageBuilder: (context, animation, secondaryAnimation) => page,
           transitionsBuilder:
               (context, animation, secondaryAnimation, child) {
@@ -47,7 +47,7 @@ class AppPressScale extends StatefulWidget {
     super.key,
     required this.child,
     this.scale = 0.985,
-    this.duration = const Duration(milliseconds: 105),
+    this.duration = const Duration(milliseconds: 85),
   });
 
   @override
@@ -90,6 +90,11 @@ class AppEntrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep scrolling lists static on entry; avoid repeated opacity/transform layers.
+    return child;
+    // The legacy staggered entrance below is intentionally disabled for
+    // predictable frame pacing on lower-memory Android devices.
+    /*
     if (index > 7) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -107,5 +112,6 @@ class AppEntrance extends StatelessWidget {
       },
       child: child,
     );
+    */
   }
 }
