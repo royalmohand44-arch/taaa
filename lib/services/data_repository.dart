@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../models/quran_models.dart';
@@ -88,6 +89,13 @@ class DataRepository {
       mergeHisn(item);
     }
 
+    // استيراد قاعدة الأذكار الجديدة من المصدر المرسل، مع حفظ نسخة محلية
+    // لتظل الإضافات متاحة دون إنترنت بعد أول تنزيل ناجح.
+    final apiHisn = await _loadAzkarApiItems();
+    for (final item in apiHisn) {
+      mergeHisn(item);
+    }
+
     // استكمال الأذكار الناقصة من طبقة Dart نفسها، مع نفس منع التكرار.
     for (final extra in kSupplementalHisnItems) {
       mergeHisn(extra);
@@ -101,6 +109,122 @@ class DataRepository {
         .toList();
 
     loaded = true;
+  }
+
+  static const String _azkarApiUrl =
+      'https://raw.githubusercontent.com/nawafalqari/azkar-api/56df51279ab6eb86dc2f6202c7de26c8948331c1/azkar.json';
+  static const String _azkarApiCacheKey = 'azkar_api_snapshot_v1';
+
+  Future<List<HisnItem>> _loadAzkarApiItems() async {
+    String? raw = cache.adhkarBox.get(_azkarApiCacheKey) as String?;
+    if (raw == null || raw.isEmpty) {
+      try {
+        final response = await http
+            .get(Uri.parse(_azkarApiUrl))
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode == 200) {
+          raw = utf8.decode(response.bodyBytes);
+          await cache.adhkarBox.put(_azkarApiCacheKey, raw);
+        }
+      } catch (_) {
+        // لا نعطّل الأذكار الأساسية إذا تعذر الاتصال بالمصدر.
+        return const <HisnItem>[];
+      }
+    }
+    if (raw == null || raw.isEmpty) return const <HisnItem>[];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const <HisnItem>[];
+
+      final result = <HisnItem>[];
+
+      void collect(dynamic value, String inheritedCategory) {
+        if (value is List) {
+          for (final child in value) {
+            collect(child, inheritedCategory);
+          }
+          return;
+        }
+
+        if (value is! Map) return;
+
+        if (!value.containsKey('content')) {
+          for (final entry in value.entries) {
+            collect(entry.value, entry.key.toString());
+          }
+          return;
+        }
+
+        final rawCategory =
+            (value['category'] ?? inheritedCategory).toString().trim();
+        final category = _canonicalApiChapter(rawCategory);
+        final count = int.tryParse((value['count'] ?? '').toString().trim());
+        final content = _cleanApiAdhkarContent(
+          (value['content'] ?? '').toString(),
+        );
+
+        if (category.isEmpty ||
+            count == null ||
+            count < 1 ||
+            content.isEmpty) {
+          return;
+        }
+
+        final reference = (value['reference'] ?? '').toString().trim();
+        final item = HisnItem(
+          name: category,
+          content: content,
+          count: count,
+          source: reference,
+          reference: reference,
+          description: (value['description'] ?? '').toString().trim(),
+        );
+        if (item.isUsable) result.add(item);
+      }
+
+      for (final entry in decoded.entries) {
+        collect(entry.value, entry.key.toString());
+      }
+      return result;
+    } catch (_) {
+      return const <HisnItem>[];
+    }
+  }
+
+  String _canonicalApiChapter(String category) {
+    final normalized = adhkarNorm(category);
+    if (normalized == adhkarNorm('أذكار بعد السلام من الصلاة')) {
+      return 'الأذكار بعد السلام من الصلاة';
+    }
+    if (normalized == adhkarNorm('أدعية قرآنية')) {
+      return 'أدعية من القرآن الكريم';
+    }
+    if (normalized == adhkarNorm('أذكار الاستيقاظ')) {
+      return 'أذكار الاستيقاظ من النوم';
+    }
+    return category.trim();
+  }
+
+  String _cleanApiAdhkarContent(String raw) {
+    var content = raw.replaceAll('\r\n', '\n').trim();
+    if (content.isEmpty || content.toLowerCase() == 'stop') return '';
+
+    // بعض أدعية القرآن في المصدر منشورة كسلاسل مقتبسة متداخلة.
+    // نستخرج نصوص الأدعية المقتبسة فقط ونتجاهل فواصل التنسيق التالفة.
+    if (content.contains(r"\n',") || content.contains("', '")) {
+      final quoted = RegExp(r'"([^"]+)"')
+          .allMatches(content)
+          .map((match) => match.group(1)?.trim() ?? '')
+          .where((part) => part.isNotEmpty && part.toLowerCase() != 'stop')
+          .toList();
+      if (quoted.isEmpty) return '';
+      content = quoted.join('\n\n');
+    }
+
+    return content
+        .replaceAll(RegExp(r'[\u0000-\u0008]'), '')
+        .trim();
   }
 
   Verse dailyVerse() {
