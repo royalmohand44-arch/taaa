@@ -96,6 +96,15 @@ class DataRepository {
       mergeHisn(item);
     }
 
+    // المصدر الثاني باب مشترك للصباح والمساء؛ لا نضيف منه إلا السجلات
+    // التي لا يظهر نصها أصلًا في البابين المنفصلين.
+    final hisnApiItems = await _loadHisnMuslimApiItems(
+      <HisnItem>[...loadedHisn, ...apiHisn],
+    );
+    for (final item in hisnApiItems) {
+      mergeHisn(item);
+    }
+
     // استكمال الأذكار الناقصة من طبقة Dart نفسها، مع نفس منع التكرار.
     for (final extra in kSupplementalHisnItems) {
       mergeHisn(extra);
@@ -186,6 +195,165 @@ class DataRepository {
       for (final entry in decoded.entries) {
         collect(entry.value, entry.key.toString());
       }
+      return result;
+    } catch (_) {
+      return const <HisnItem>[];
+    }
+  }
+
+  static const String _hisnMuslimApiUrl =
+      'https://www.hisnmuslim.com/api/ar/27.json';
+  static const String _hisnMuslimApiCacheKey =
+      'hisn_muslim_morning_evening_v1';
+
+  Future<List<HisnItem>> _loadHisnMuslimApiItems(
+    List<HisnItem> existingItems,
+  ) async {
+    String? raw = cache.adhkarBox.get(_hisnMuslimApiCacheKey) as String?;
+    if (raw == null || raw.isEmpty) {
+      try {
+        final response = await http
+            .get(Uri.parse(_hisnMuslimApiUrl))
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode == 200) {
+          raw = utf8.decode(response.bodyBytes);
+          await cache.adhkarBox.put(_hisnMuslimApiCacheKey, raw);
+        }
+      } catch (_) {
+        return const <HisnItem>[];
+      }
+    }
+    if (raw == null || raw.isEmpty) return const <HisnItem>[];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const <HisnItem>[];
+      final records = decoded['أذكار الصباح والمساء'];
+      if (records is! List) return const <HisnItem>[];
+
+      final morningKey = adhkarNorm('أذكار الصباح');
+      final eveningKey = adhkarNorm('أذكار المساء');
+      final morningAndEvening = existingItems.where((item) {
+        final name = adhkarNorm(item.name);
+        return name == morningKey || name == eveningKey;
+      }).toList();
+
+      final result = <HisnItem>[];
+      final seenApiTexts = <String>{};
+
+      for (final value in records) {
+        if (value is! Map) continue;
+        final count = int.tryParse(
+          (value['REPEAT'] ?? '').toString().trim(),
+        );
+        var content = (value['ARABIC_TEXT'] ?? '').toString().trim();
+        if (count == null || count < 1 || content.isEmpty) continue;
+
+        content = content
+            .replaceFirst(RegExp(r'^\s*\(\(+'), '')
+            .replaceFirst(RegExp(r'\)+\s*
+    final normalized = adhkarNorm(category);
+    if (normalized == adhkarNorm('أذكار بعد السلام من الصلاة')) {
+      return 'الأذكار بعد السلام من الصلاة';
+    }
+    if (normalized == adhkarNorm('أدعية قرآنية')) {
+      return 'أدعية من القرآن الكريم';
+    }
+    if (normalized == adhkarNorm('أذكار الاستيقاظ')) {
+      return 'أذكار الاستيقاظ من النوم';
+    }
+    return category.trim();
+  }
+
+  String _cleanApiAdhkarContent(String raw) {
+    var content = raw.replaceAll('\r\n', '\n').trim();
+    if (content.isEmpty || content.toLowerCase() == 'stop') return '';
+
+    // بعض أدعية القرآن في المصدر منشورة كسلاسل مقتبسة متداخلة.
+    // نستخرج نصوص الأدعية المقتبسة فقط ونتجاهل فواصل التنسيق التالفة.
+    if (content.contains(r"\n',") || content.contains("', '")) {
+      final quoted = RegExp(r'"([^"]+)"')
+          .allMatches(content)
+          .map((match) => match.group(1)?.trim() ?? '')
+          .where((part) => part.isNotEmpty && part.toLowerCase() != 'stop')
+          .toList();
+      if (quoted.isEmpty) return '';
+      content = quoted.join('\n\n');
+    }
+
+    return content
+        .replaceAll(RegExp(r'[\u0000-\u0008]'), '')
+        .trim();
+  }
+
+  Verse dailyVerse() {
+    if (allVerses.isEmpty) {
+      return const Verse(
+        id: 1,
+        surahId: 1,
+        surahName: 'الفاتحة',
+        text: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+        page: 1,
+        juz: 1,
+        num: 1,
+      );
+    }
+    final now = DateTime.now();
+    final daySeed = now.year * 372 + now.month * 31 + now.day;
+    return allVerses[daySeed % allVerses.length];
+  }
+
+  Verse? verseByKey(String? key) {
+    if (key == null || key.trim().isEmpty) return null;
+    final parts = key.trim().split(':');
+    if (parts.length != 2) return null;
+    final sId = int.tryParse(parts[0]);
+    final vNum = int.tryParse(parts[1]);
+    if (sId == null || vNum == null) return null;
+    for (final v in allVerses) {
+      if (v.surahId == sId && v.num == vNum) return v;
+    }
+    return null;
+  }
+}
+), '')
+            .trim();
+        if (content.isEmpty) continue;
+
+        final normalized = adhkarNorm(content);
+        if (normalized.length < 12 || !seenApiTexts.add(normalized)) {
+          continue;
+        }
+
+        // إذا كان النص الكامل أو نصه الأساسي موجودًا بالفعل في الصباح
+        // أو المساء، فلا ننشئ نسخة ثانية منه تحت باب مشترك.
+        final baseText = content.split('[').first.trim();
+        final normalizedBase = adhkarNorm(baseText);
+        final alreadyCovered = morningAndEvening.any((item) {
+          final local = adhkarNorm(item.content);
+          if (local.length < 12) return false;
+          return normalized.contains(local) ||
+              local.contains(normalized) ||
+              (normalizedBase.length >= 12 &&
+                  (normalizedBase.contains(local) ||
+                      local.contains(normalizedBase)));
+        });
+        if (alreadyCovered) continue;
+
+        final id = (value['ID'] ?? '').toString().trim();
+        final reference =
+            id.isEmpty ? 'حصن المسلم' : 'حصن المسلم، رقم $id';
+        result.add(
+          HisnItem(
+            name: 'أذكار الصباح والمساء',
+            content: content,
+            count: count,
+            source: reference,
+            reference: reference,
+          ),
+        );
+      }
+
       return result;
     } catch (_) {
       return const <HisnItem>[];
