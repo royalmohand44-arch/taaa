@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:quran_library/quran_library.dart';
 import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +18,6 @@ import 'adhkar_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
 import 'prayer_screen.dart';
-import 'quran_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -219,7 +221,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final pages = [
       HomeScreen(onSwitchTab: _setTab),
       const PrayerScreen(),
-      const QuranScreen(),
+      QuranLibraryScreen(
+        parentContext: context,
+        isDark: Theme.of(context).brightness == Brightness.dark,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? null
+            : const Color(0xFFFDF8E8),
+        useDefaultAppBar: true,
+        isShowTasmeeControl: false,
+        onPageChanged: (_) => unawaited(
+          AppServices.of(context).settings.recordPageRead(),
+        ),
+      ),
       const AdhkarScreen(),
       const MoreScreen(),
     ];

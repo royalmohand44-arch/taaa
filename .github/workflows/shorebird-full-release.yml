@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       flutter_version:
-        description: "Optional Shorebird Flutter version (e.g. 3.38.7, system, fvm; leave empty for Shorebird default)"
+        description: "Optional Shorebird Flutter override: 3.44.0+; system/fvm must use Dart 3.12.0+; blank uses Shorebird default"
         required: false
         default: ""
       release_notes:
@@ -257,6 +257,14 @@ jobs:
       - name: Install dependencies, analyze & test
         run: |
           set -euo pipefail
+          DART_VERSION="$("$FLUTTER_BIN" --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["dartSdkVersion"])')"
+          python3 - "$DART_VERSION" <<'PY'
+          import sys
+          version = tuple(int(part) for part in sys.argv[1].split(".")[:3])
+          if version < (3, 12, 0):
+              print(f"::error::Dart 3.12.0 or newer is required; found {sys.argv[1]}.", file=sys.stderr)
+              sys.exit(1)
+          PY
           "$FLUTTER_BIN" pub get
           if ! ANALYZE_OUT="$("$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings 2>&1)"; then
             echo "$ANALYZE_OUT"
@@ -311,8 +319,16 @@ jobs:
           fi
           if [ -n "$FLUTTER_VER" ]; then
             if ! [[ "$FLUTTER_VER" =~ ^(system|fvm|[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?)$ ]]; then
-              echo "::error::Invalid flutter_version input '${FLUTTER_VER}'. Expected a semantic version (e.g. 3.38.7), 'system', or 'fvm'."
+              echo "::error::Invalid flutter_version input '${FLUTTER_VER}'. Expected Flutter 3.44.0 or newer, 'system', or 'fvm'."
               exit 1
+            fi
+            if [[ "$FLUTTER_VER" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+              REQUESTED_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+              MIN_VERSION="$(printf '%s\n%s\n' "$REQUESTED_VERSION" '3.44.0' | sort -V | head -n 1)"
+              if [ "$MIN_VERSION" != '3.44.0' ]; then
+                echo "::error::Flutter 3.44.0 or newer (Dart 3.12.0+) is required; requested ${FLUTTER_VER}."
+                exit 1
+              fi
             fi
             ARGS+=(--flutter-version="$FLUTTER_VER")
           fi

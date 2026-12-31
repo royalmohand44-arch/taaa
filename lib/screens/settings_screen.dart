@@ -129,53 +129,11 @@ class SettingsScreen extends StatelessWidget {
                       if (v) HapticFeedback.lightImpact();
                     },
                   ),
-                  LuxuryToggleTile(
-                    title: 'بطاقة آية اليوم',
-                    subtitle: 'إظهار آية ملهمة في الصفحة الرئيسية',
-                    icon: Icons.auto_awesome_rounded,
-                    value: settings.showDailyAyahCard,
-                    onChanged: settings.setShowDailyAyahCard,
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // 2. Quran & Reading Preferences
-              _sectionCard(
-                c: c,
-                icon: Icons.menu_book_rounded,
-                title: 'المصحف والقراءة',
-                children: [
-                  LuxuryToggleTile(
-                    title: 'إبقاء الشاشة مضاءة',
-                    subtitle: 'منع إطفاء الشاشة أثناء قراءة القرآن',
-                    icon: Icons.wb_sunny_outlined,
-                    value: settings.keepScreenOn,
-                    onChanged: settings.setKeepScreenOn,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: const [10, 15, 30, 60]
-                            .contains(settings.khatmaDays)
-                        ? settings.khatmaDays
-                        : 30,
-                    decoration:
-                        const InputDecoration(labelText: 'مدة خطة الختمة'),
-                    items: const [
-                      DropdownMenuItem(value: 10, child: Text('١٠ أيام')),
-                      DropdownMenuItem(value: 15, child: Text('١٥ يوماً')),
-                      DropdownMenuItem(value: 30, child: Text('٣٠ يوماً (شهر)')),
-                      DropdownMenuItem(value: 60, child: Text('٦٠ يوماً (شهران)')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) settings.setKhatmaDays(v);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 3. Adhkar Preferences
+              // 2. Adhkar Preferences
               _sectionCard(
                 c: c,
                 icon: Icons.spa_rounded,
@@ -192,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // 4. Prayer, Azan & Fasting Reminders
+              // 3. Prayer, Azan & Fasting Reminders
               _sectionCard(
                 c: c,
                 icon: Icons.notifications_active_rounded,

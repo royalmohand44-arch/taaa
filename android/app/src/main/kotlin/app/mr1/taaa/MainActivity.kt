@@ -3,6 +3,7 @@ package app.mr1.taaa
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.hardware.GeomagneticField
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -10,11 +11,11 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // True edge-to-edge across status bar, camera cutout, and 3-button / gesture nav bar
@@ -34,6 +35,34 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.mr1.taaa/qibla")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "getMagneticDeclination") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+
+                val latitude = call.argument<Number>("latitude")?.toDouble()
+                val longitude = call.argument<Number>("longitude")?.toDouble()
+                val altitude = call.argument<Number>("altitude")?.toDouble()
+                if (latitude == null || longitude == null || altitude == null ||
+                    !latitude.isFinite() || latitude !in -90.0..90.0 ||
+                    !longitude.isFinite() || longitude !in -180.0..180.0 ||
+                    !altitude.isFinite()
+                ) {
+                    result.error("invalid_coordinates", "Invalid location for geomagnetic calculation.", null)
+                    return@setMethodCallHandler
+                }
+
+                val field = GeomagneticField(
+                    latitude.toFloat(),
+                    longitude.toFloat(),
+                    altitude.toFloat(),
+                    System.currentTimeMillis()
+                )
+                result.success(field.declination.toDouble())
+            }
 
         // Home screen prayer widget updater
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.mr1.taaa/widget")

@@ -75,9 +75,8 @@ class TaaaBrand {
 
 /// Centralized font family registry for TAA'A.
 ///
-/// Calligraphy / manuscript fonts (`UthmanicHafs`, `Elgharib*`) are strictly
-/// untouched and remain dedicated to the Quran Mushaf, Basmala, Surah headers,
-/// and 5-prayer calligraphy.
+/// App-specific calligraphy fonts remain for prayer and dhikr content; the
+/// Quran library bundles and manages its own Mushaf fonts.
 abstract final class AppFonts {
   /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
   static const String body = 'ThickNaskhSwash';
@@ -92,8 +91,6 @@ abstract final class AppFonts {
   /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
   static const String thmanyah = 'ThmanyahSerif';
 
-  /// Preserved manuscript font for the Holy Quran.
-  static const String quran = 'UthmanicHafs';
 }
 
 /// Typography hierarchy: Milan Titles for primary headings, Azahar Display

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
-import '../models/quran_models.dart';
 import 'cache_service.dart';
 
 class DataRepository {
@@ -11,9 +10,6 @@ class DataRepository {
 
   DataRepository(this.cache);
 
-  List<Surah> surahs = [];
-  Map<int, List<Verse>> pages = {};
-  List<Verse> allVerses = [];
   List<ZikrItem> adhkar = [];
   List<HisnItem> hisn = [];
   List<AllahName> names = [];
@@ -22,27 +18,7 @@ class DataRepository {
   Future<void> loadAll() async {
     if (loaded) return;
 
-    // 1. Quran JSON (cached in Hive for instant offline loads)
-    String? rawQuran = cache.quranBox.get('quran_json') as String?;
-    if (rawQuran == null || rawQuran.isEmpty) {
-      rawQuran = await rootBundle.loadString('assets/data/quran.json');
-      await cache.quranBox.put('quran_json', rawQuran);
-    }
-    final quranList = jsonDecode(rawQuran) as List<dynamic>;
-    surahs = quranList
-        .map((e) => Surah.fromJson(e as Map<String, dynamic>))
-        .toList();
-
-    pages = {};
-    allVerses = [];
-    for (final s in surahs) {
-      for (final v in s.verses) {
-        allVerses.add(v);
-        pages.putIfAbsent(v.page, () => []).add(v);
-      }
-    }
-
-    // 2. Adhkar JSON
+    // Adhkar JSON
     String? rawAdhkar = cache.adhkarBox.get('adhkar_json') as String?;
     if (rawAdhkar == null || rawAdhkar.isEmpty) {
       rawAdhkar = await rootBundle.loadString('assets/data/adhkar.json');
@@ -52,7 +28,7 @@ class DataRepository {
         .map((e) => ZikrItem.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    // 3. Hisn Al-Muslim JSON
+    // Hisn Al-Muslim JSON
     String? rawHisn = cache.adhkarBox.get('hisn_json') as String?;
     if (rawHisn == null || rawHisn.isEmpty) {
       rawHisn = await rootBundle.loadString('assets/data/hisn.json');
@@ -111,7 +87,7 @@ class DataRepository {
     }
     hisn = mergedHisn.values.toList();
 
-    // 4. 99 Names of Allah
+    // 99 Names of Allah
     final rawNames = await rootBundle.loadString('assets/data/names.json');
     names = (jsonDecode(rawNames) as List<dynamic>)
         .map((e) => AllahName.fromJson(e as Map<String, dynamic>))
@@ -327,33 +303,4 @@ class DataRepository {
         .trim();
   }
 
-  Verse dailyVerse() {
-    if (allVerses.isEmpty) {
-      return const Verse(
-        id: 1,
-        surahId: 1,
-        surahName: 'الفاتحة',
-        text: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
-        page: 1,
-        juz: 1,
-        num: 1,
-      );
-    }
-    final now = DateTime.now();
-    final daySeed = now.year * 372 + now.month * 31 + now.day;
-    return allVerses[daySeed % allVerses.length];
-  }
-
-  Verse? verseByKey(String? key) {
-    if (key == null || key.trim().isEmpty) return null;
-    final parts = key.trim().split(':');
-    if (parts.length != 2) return null;
-    final sId = int.tryParse(parts[0]);
-    final vNum = int.tryParse(parts[1]);
-    if (sId == null || vNum == null) return null;
-    for (final v in allVerses) {
-      if (v.surahId == sId && v.num == vNum) return v;
-    }
-    return null;
-  }
 }

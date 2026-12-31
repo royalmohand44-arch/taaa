@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:quran_library/quran_library.dart' show AudioPlayer;
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/arabic_numerals.dart';

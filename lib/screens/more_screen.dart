@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:quran_library/quran_library.dart';
 import '../widgets/app_motion.dart';
 import '../app_info.dart';
 import '../app_state.dart';
@@ -7,11 +10,10 @@ import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/photo_card.dart';
-import 'audio_screen.dart';
 import 'hadith_screen.dart';
 import 'hijri_screen.dart';
-import 'khatma_screen.dart';
 import 'names_screen.dart';
+import 'prayer_screen.dart';
 import 'qibla_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -39,11 +41,11 @@ class _FeaturedMoreCard {
 const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.headphones_rounded,
-    title: 'التلاوات والإذاعات',
-    subtitle: 'بث مباشر وتنزيل أوفلاين',
+    title: 'المصحف والتلاوات',
+    subtitle: 'قراءة وتفسير واستماع',
     assetPath: TaaaPhotos.audioRecitation,
     alignment: Alignment(0.0, -0.2),
-    destination: AudioScreen(),
+    destination: _QuranLibraryRoute(),
   ),
   _FeaturedMoreCard(
     icon: Icons.menu_book_outlined,
@@ -63,11 +65,11 @@ const List<_FeaturedMoreCard> _kTopFour = [
   ),
   _FeaturedMoreCard(
     icon: Icons.track_changes_rounded,
-    title: 'خطة الختمة',
-    subtitle: 'تابع وردك اليومي',
-    assetPath: TaaaPhotos.khatmaSunlight,
+    title: 'مواقيت الصلاة',
+    subtitle: 'تابع الصلاة والأذان',
+    assetPath: TaaaPhotos.prayerInterior,
     alignment: Alignment(0.0, 0.1),
-    destination: KhatmaScreen(),
+    destination: PrayerScreen(),
   ),
 ];
 
@@ -354,6 +356,25 @@ class MoreScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _QuranLibraryRoute extends StatelessWidget {
+  const _QuranLibraryRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return QuranLibraryScreen(
+      parentContext: context,
+      isDark: isDark,
+      backgroundColor: isDark ? null : const Color(0xFFFDF8E8),
+      useDefaultAppBar: true,
+      isShowTasmeeControl: false,
+      onPageChanged: (_) => unawaited(
+        AppServices.of(context).settings.recordPageRead(),
+      ),
     );
   }
 }

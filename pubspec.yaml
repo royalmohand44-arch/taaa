@@ -4,7 +4,8 @@ publish_to: "none"
 version: 2.22.1+29
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
 
 dependencies:
   flutter:
@@ -22,10 +23,6 @@ dependencies:
   timezone: ^0.10.0
   android_alarm_manager_plus: ^4.0.4
 
-  # Foreground audio playback (full Azan, Quran recitations, radio)
-  just_audio: ^0.9.46
-  audio_session: ^0.1.25
-
   # Offline storage & caching
   shared_preferences: ^2.5.2
   hive: ^2.2.3
@@ -39,10 +36,9 @@ dependencies:
   http: ^1.3.0
   share_plus: ^10.1.4
   url_launcher: ^6.3.1
-  wakelock_plus: ^1.2.10
-
   # Shorebird Code Push (OTA Dart patch updates)
   shorebird_code_push: ^2.0.7
+  quran_library: ^6.0.1
 
 dev_dependencies:
   flutter_test:
@@ -71,8 +67,6 @@ flutter:
     - assets/audio/dhikr_tahlil_full.mp3
     - assets/audio/dhikr_takbir.mp3
     - assets/audio/dhikr_tasbih.mp3
-    - assets/data/quran.json
-    - assets/data/tafseer_muyassar.json
     - assets/data/adhkar.json
     - assets/data/hisn.json
     - assets/data/names.json
@@ -85,7 +79,6 @@ flutter:
     - assets/images/kaaba_qibla.webp
     - assets/images/prayer_interior.webp
     - assets/images/lantern_events.webp
-    - assets/images/daily_reminder.webp
     - assets/images/adhkar_morning.webp
     - assets/images/adhkar_evening.webp
     - assets/images/adhkar_sleep.webp
@@ -93,7 +86,6 @@ flutter:
     - assets/images/audio_recitation.webp
     - assets/images/tasbih_wooden.webp
     - assets/images/names_calligraphy.webp
-    - assets/images/khatma_sunlight.webp
     - assets/images/hadith_library.webp
 
   fonts:
@@ -107,12 +99,6 @@ flutter:
     - family: Elgharib5Prayers
       fonts:
         - asset: assets/fonts/Elgharib-5 Prayers.ttf
-    - family: ElgharibQCF4SurahNames
-      fonts:
-        - asset: assets/fonts/Elgharib-QCF4 SurahNames (1).ttf
-    - family: ElgharibAlBasmala
-      fonts:
-        - asset: assets/fonts/Elgharib-Al-Basmala.ttf
     - family: MilanTitles
       fonts:
         - asset: assets/fonts/Milan_Titles_Black.otf

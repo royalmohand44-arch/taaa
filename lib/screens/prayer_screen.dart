@@ -7,7 +7,6 @@ import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/arabic_numerals.dart';
-import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/prayer_day_curve.dart';

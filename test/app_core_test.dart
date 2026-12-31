@@ -1,29 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taaa/data/sajdah_ayahs.dart';
-import 'package:taaa/data/quran_divisions.dart';
 import 'package:taaa/services/hadith_service.dart';
 import 'package:taaa/services/hijri_service.dart';
 import 'package:taaa/services/prayer_service.dart';
 import 'package:taaa/services/qibla_service.dart';
 
 void main() {
-  group('Madinah Mushaf Hizb boundaries', () {
-    test('Contains all 60 standard Hizb starts', () {
-      expect(quranHizbStarts.length, 60);
-    });
-
-    test('Returns correct Hizb immediately before and at boundaries', () {
-      expect(hizbNumberForVerse(1, 1), 1);
-      expect(hizbNumberForVerse(2, 74), 1);
-      expect(hizbNumberForVerse(2, 75), 2);
-      expect(hizbNumberForVerse(3, 14), 5);
-      expect(hizbNumberForVerse(3, 15), 6);
-      expect(hizbNumberForVerse(3, 92), 6);
-      expect(hizbNumberForVerse(3, 93), 7);
-      expect(hizbNumberForVerse(87, 1), 60);
-    });
-  });
-
   group('QiblaService math', () {
     test('Cairo bearing toward Kaaba is southeast (~136 deg)', () {
       final bearing = QiblaService.calculateBearing(30.0444, 31.2357);
@@ -39,20 +20,18 @@ void main() {
       final km = QiblaService.calculateDistanceKm(21.4225, 39.8262);
       expect(km, lessThan(1.0));
     });
-  });
 
-  group('Sajdah detection', () {
-    test('Contains all 15 known Qur’anic Sajdah positions', () {
-      expect(kSajdahAyahKeys.length, 15);
-      expect(isSajdahAyah(32, 15), isTrue);
-      expect(isSajdahAyah(96, 19), isTrue);
-      expect(isSajdahAyah(1, 1), isFalse);
+    test('Magnetic heading is corrected to true north with wraparound', () {
+      expect(QiblaService.magneticToTrueHeading(350, 15), 5);
+      expect(QiblaService.magneticToTrueHeading(10, -15), 355);
     });
   });
 
   group('Arabic normalization', () {
     test('Strips tashkeel and unifies hamzas/taa marbuta/yaa', () {
-      final norm = HadithEntry.normalizeArabic('بِسْمِ اللَّهِ الرَّحْمَٰنِ إِنَّمَا الأَعْمَالُ');
+      final norm = HadithEntry.normalizeArabic(
+        'بِسْمِ اللَّهِ الرَّحْمَٰنِ إِنَّمَا الأَعْمَالُ',
+      );
       expect(norm.contains('بسم'), isTrue);
       expect(norm.contains('انما'), isTrue);
       expect(norm.contains('الاعمال'), isTrue);
@@ -62,7 +41,9 @@ void main() {
   group('PrayerService formatting', () {
     test('Formats countdown accurately', () {
       expect(
-        PrayerService.formatCountdown(const Duration(hours: 2, minutes: 5, seconds: 9)),
+        PrayerService.formatCountdown(
+          const Duration(hours: 2, minutes: 5, seconds: 9),
+        ),
         '٠٢:٠٥:٠٩',
       );
       expect(
