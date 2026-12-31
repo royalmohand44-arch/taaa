@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../data/cities.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
 import 'main_shell.dart';
@@ -128,53 +129,11 @@ class SettingsScreen extends StatelessWidget {
                       if (v) HapticFeedback.lightImpact();
                     },
                   ),
-                  LuxuryToggleTile(
-                    title: 'بطاقة آية اليوم',
-                    subtitle: 'إظهار آية ملهمة في الصفحة الرئيسية',
-                    icon: Icons.auto_awesome_rounded,
-                    value: settings.showDailyAyahCard,
-                    onChanged: settings.setShowDailyAyahCard,
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // 2. Quran & Reading Preferences
-              _sectionCard(
-                c: c,
-                icon: Icons.menu_book_rounded,
-                title: 'المصحف والقراءة',
-                children: [
-                  LuxuryToggleTile(
-                    title: 'إبقاء الشاشة مضاءة',
-                    subtitle: 'منع إطفاء الشاشة أثناء قراءة القرآن',
-                    icon: Icons.wb_sunny_outlined,
-                    value: settings.keepScreenOn,
-                    onChanged: settings.setKeepScreenOn,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: const [10, 15, 30, 60]
-                            .contains(settings.khatmaDays)
-                        ? settings.khatmaDays
-                        : 30,
-                    decoration:
-                        const InputDecoration(labelText: 'مدة خطة الختمة'),
-                    items: const [
-                      DropdownMenuItem(value: 10, child: Text('10 أيام')),
-                      DropdownMenuItem(value: 15, child: Text('15 يوماً')),
-                      DropdownMenuItem(value: 30, child: Text('30 يوماً (شهر)')),
-                      DropdownMenuItem(value: 60, child: Text('60 يوماً (شهران)')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) settings.setKhatmaDays(v);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 3. Adhkar Preferences
+              // 2. Adhkar Preferences
               _sectionCard(
                 c: c,
                 icon: Icons.spa_rounded,
@@ -191,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // 4. Prayer, Azan & Fasting Reminders
+              // 3. Prayer, Azan & Fasting Reminders
               _sectionCard(
                 c: c,
                 icon: Icons.notifications_active_rounded,
@@ -281,9 +240,9 @@ class SettingsScreen extends StatelessWidget {
                         const InputDecoration(labelText: 'تذكير قبل الأذان'),
                     items: const [
                       DropdownMenuItem(value: 0, child: Text('بدون تذكير')),
-                      DropdownMenuItem(value: 5, child: Text('قبل 5 دقائق')),
-                      DropdownMenuItem(value: 10, child: Text('قبل 10 دقائق')),
-                      DropdownMenuItem(value: 15, child: Text('قبل 15 دقيقة')),
+                      DropdownMenuItem(value: 5, child: Text('قبل ٥ دقائق')),
+                      DropdownMenuItem(value: 10, child: Text('قبل ١٠ دقائق')),
+                      DropdownMenuItem(value: 15, child: Text('قبل ١٥ دقيقة')),
                     ],
                     onChanged: (v) async {
                       if (v == null) return;
@@ -297,7 +256,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   LuxuryToggleTile(
                     title: 'تذكير صيام الأيام البيض',
-                    subtitle: 'أيام 13 و14 و15 من كل شهر هجري',
+                    subtitle: 'أيام ${arNum(13)} و${arNum(14)} و${arNum(15)} من كل شهر هجري',
                     icon: Icons.nightlight_round,
                     value: settings.whiteDaysReminder,
                     onChanged: (v) async {
@@ -333,7 +292,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   LuxuryToggleTile(
                     title: 'أذكار الصباح',
-                    subtitle: 'تذكير تلقائي بعد صلاة الفجر بـ 15 دقيقة',
+                    subtitle: 'تذكير تلقائي بعد صلاة الفجر بـ ${arNum(15)} دقيقة',
                     icon: Icons.wb_twilight_rounded,
                     value: settings.morningAdhkarReminder,
                     onChanged: (v) async {
@@ -349,7 +308,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'أذكار المساء',
-                    subtitle: 'تذكير تلقائي بعد صلاة العصر بـ 15 دقيقة',
+                    subtitle: 'تذكير تلقائي بعد صلاة العصر بـ ${arNum(15)} دقيقة',
                     icon: Icons.wb_sunny_outlined,
                     value: settings.eveningAdhkarReminder,
                     onChanged: (v) async {
@@ -365,7 +324,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'أذكار ما بعد الصلاة',
-                    subtitle: 'تذكير تلقائي بعد كل أذان بـ 10 دقائق',
+                    subtitle: 'تذكير تلقائي بعد كل أذان بـ ${arNum(10)} دقائق',
                     icon: Icons.mosque_rounded,
                     value: settings.afterPrayerAdhkarReminder,
                     onChanged: (v) async {
@@ -381,7 +340,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'أذكار قبل النوم',
-                    subtitle: 'تذكير يومي الساعة 11:00 مساءً',
+                    subtitle: 'تذكير يومي الساعة ${arNum('11:00')} مساءً',
                     icon: Icons.bedtime_rounded,
                     value: settings.sleepAdhkarReminder,
                     onChanged: (v) async {

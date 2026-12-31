@@ -97,9 +97,7 @@ class MiniAudioBar extends StatelessWidget {
                                         ),
                                         if (audio.currentSubtitle != null)
                                           Text(
-                                            audio.sleepRemaining != null
-                                                ? '${audio.currentSubtitle!} • نوم بعد ${audio.sleepRemaining!.inMinutes + 1}د'
-                                                : audio.currentSubtitle!,
+                                            audio.currentSubtitle!,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(

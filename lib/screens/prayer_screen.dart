@@ -6,6 +6,7 @@ import '../data/adhan_voices.dart';
 import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/prayer_day_curve.dart';
@@ -275,7 +276,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                         ),
                         Expanded(
                           child: Text(
-                            '$sign د',
+                            '${arNum(sign)} د',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
@@ -719,11 +720,15 @@ class _PrayerScreenState extends State<PrayerScreen>
                                         ),
                                       ),
                                       Text(
-                                        voice.bundled
-                                            ? 'مُدمج • يعمل بدون إنترنت'
-                                            : ready
-                                                ? 'محمّل • ${voice.sizeLabel}'
-                                                : voice.sizeLabel,
+                                        // Phase 22: size always visible —
+                                        // live bytes while downloading.
+                                        pct != null
+                                            ? 'يُنزّل ${formatBytes(services.audio.adhanDownloadBytes[voice.id] ?? 0)} من ${voice.sizeLabel}'
+                                            : voice.bundled
+                                                ? 'مُدمج • يعمل بدون إنترنت'
+                                                : ready
+                                                    ? 'محمّل • ${voice.sizeLabel}'
+                                                    : voice.sizeLabel,
                                         style: TextStyle(
                                             fontSize: 11, color: c.muted),
                                       ),
@@ -779,7 +784,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                                     icon: const Icon(Icons.download_rounded,
                                         size: 15),
                                     label: Text(
-                                      pct != null ? '$pct%' : 'تحميل',
+                                      pct != null ? '${arNum(pct)}٪' : 'تحميل',
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ),
@@ -1083,7 +1088,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'إمساكية الشهر (${now.month} / ${now.year})',
+                    'إمساكية الشهر (${arNum(now.month)} / ${arNum(now.year)})',
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,

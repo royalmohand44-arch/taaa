@@ -1,16 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:quran_library/quran_library.dart';
 import '../widgets/app_motion.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/photo_card.dart';
-import 'audio_screen.dart';
 import 'hadith_screen.dart';
 import 'hijri_screen.dart';
-import 'khatma_screen.dart';
 import 'names_screen.dart';
+import 'prayer_screen.dart';
 import 'qibla_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -38,11 +41,11 @@ class _FeaturedMoreCard {
 const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.headphones_rounded,
-    title: 'التلاوات والإذاعات',
-    subtitle: 'بث مباشر وتنزيل أوفلاين',
+    title: 'المصحف والتلاوات',
+    subtitle: 'قراءة وتفسير واستماع',
     assetPath: TaaaPhotos.audioRecitation,
     alignment: Alignment(0.0, -0.2),
-    destination: AudioScreen(),
+    destination: _QuranLibraryRoute(),
   ),
   _FeaturedMoreCard(
     icon: Icons.menu_book_outlined,
@@ -62,11 +65,11 @@ const List<_FeaturedMoreCard> _kTopFour = [
   ),
   _FeaturedMoreCard(
     icon: Icons.track_changes_rounded,
-    title: 'خطة الختمة',
-    subtitle: 'تابع وردك اليومي',
-    assetPath: TaaaPhotos.khatmaSunlight,
+    title: 'مواقيت الصلاة',
+    subtitle: 'تابع الصلاة والأذان',
+    assetPath: TaaaPhotos.prayerInterior,
     alignment: Alignment(0.0, 0.1),
-    destination: KhatmaScreen(),
+    destination: PrayerScreen(),
   ),
 ];
 
@@ -168,10 +171,7 @@ class MoreScreen extends StatelessWidget {
                 delegate: SliverChildBuilderDelegate(
                   (context, i) {
                     final item = _kTopFour[i];
-                    return AppPressScale(
-                      scale: 0.96,
-                      child: _MorePhotoGridCard(item: item),
-                    );
+                    return _MorePhotoGridCard(item: item);
                   },
                   childCount: _kTopFour.length,
                 ),
@@ -186,9 +186,7 @@ class MoreScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
                   final it = photoRows[i];
-                  return AppPressScale(
-                    scale: 0.98,
-                    child: _MoreWidePhotoCard(
+                  return _MoreWidePhotoCard(
                     icon: it.$1,
                     title: it.$2,
                     subtitle: it.$3,
@@ -196,7 +194,6 @@ class MoreScreen extends StatelessWidget {
                     alignment: it.$6,
                     onTap: () => Navigator.of(context).push(
                       AppSmoothRoute(page: it.$4),
-                    ),
                     ),
                   );
                 },
@@ -313,7 +310,7 @@ class MoreScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${AppInfo.appName} • الإصدار ${AppInfo.version}',
+                                  '${AppInfo.appName} • الإصدار ${arNum(AppInfo.version)}',
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.78),
                                     fontSize: 11.5,
@@ -359,6 +356,25 @@ class MoreScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _QuranLibraryRoute extends StatelessWidget {
+  const _QuranLibraryRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return QuranLibraryScreen(
+      parentContext: context,
+      isDark: isDark,
+      backgroundColor: isDark ? null : const Color(0xFFFDF8E8),
+      useDefaultAppBar: true,
+      isShowTasmeeControl: false,
+      onPageChanged: (_) => unawaited(
+        AppServices.of(context).settings.recordPageRead(),
+      ),
     );
   }
 }

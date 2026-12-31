@@ -7,16 +7,14 @@ import '../data/prayer_calligraphy.dart';
 import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/daily_checkin_cards.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/photo_card.dart';
 import 'adhkar_screen.dart';
-import 'audio_screen.dart';
 import 'hijri_screen.dart';
-import 'khatma_screen.dart';
 import 'names_screen.dart';
 import 'qibla_screen.dart';
-import 'reader_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
@@ -72,15 +70,15 @@ class _HomeScreenState extends State<HomeScreen> {
       'نوفمبر',
       'ديسمبر',
     ];
-    return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
+    return '${weekdays[d.weekday - 1]} ${arNum(d.day)} ${months[d.month - 1]} ${arNum(d.year)}';
   }
 
   String _shortRemaining(Duration d) {
     final safe = d.isNegative ? Duration.zero : d;
     final h = safe.inHours;
     final m = safe.inMinutes % 60;
-    if (h > 0) return '$h س $m د';
-    if (m > 0) return '$m د';
+    if (h > 0) return '${arNum(h)} س ${arNum(m)} د';
+    if (m > 0) return '${arNum(m)} د';
     return 'الآن';
   }
 
@@ -96,7 +94,6 @@ class _HomeScreenState extends State<HomeScreen> {
         final next = services.prayer.nextPrayer(_now);
         final remaining = next.time.difference(_now);
         final todayTimes = services.prayer.calculateForDate(_now);
-        final dailyVerse = services.repo.dailyVerse();
         final logged = settings.todayLoggedCount();
         final width = MediaQuery.sizeOf(context).width;
         final isTablet = width >= 720;
@@ -511,13 +508,15 @@ class _HomeScreenState extends State<HomeScreen> {
               if (isTablet)
                 Row(
                   children: [
-                    Expanded(child: _continueCard(context, settings.lastPage)),
+                    Expanded(
+                      child: _continueCard(context, () => widget.onSwitchTab(2)),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(child: _progressCard(context, logged)),
                   ],
                 )
               else ...[
-                _continueCard(context, settings.lastPage),
+                _continueCard(context, () => widget.onSwitchTab(2)),
                 const SizedBox(height: 12),
                 _progressCard(context, logged),
               ],
@@ -547,8 +546,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context,
                     Icons.headphones_rounded,
                     'التلاوات',
-                    () => Navigator.of(context).push(
-                        AppSmoothRoute(page: const AudioScreen())),
+                    () => widget.onSwitchTab(2),
                     photoAsset: TaaaPhotos.audioRecitation,
                     photoAlignment: const Alignment(0.0, -0.2),
                   ),
@@ -572,12 +570,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   _quickTile(
                     context,
-                    Icons.track_changes_rounded,
-                    'الختمة',
-                    () => Navigator.of(context).push(AppSmoothRoute(
-                        page: const KhatmaScreen())),
-                    photoAsset: TaaaPhotos.khatmaSunlight,
-                    photoAlignment: const Alignment(0.0, 0.1),
+                    Icons.spa_rounded,
+                    'الأذكار',
+                    () => widget.onSwitchTab(3),
+                    photoAsset: TaaaPhotos.adhkarMorning,
+                    photoAlignment: Alignment.center,
                   ),
                   _quickTile(
                     context,
@@ -589,89 +586,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              if (settings.showDailyAyahCard) ...[
-                const SizedBox(height: 14),
-
-                // Daily ayah card (clean, zero sheen animation)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: () => Navigator.of(context).push(
-                      AppSmoothRoute(
-                        page: ReaderScreen(
-                          initialPage: dailyVerse.page,
-                          initialHighlightKey:
-                              '${dailyVerse.surahId}:${dailyVerse.num}',
-                        ),
-                      ),
-                    ),
-                    child: TaaaPhotoBackdrop(
-                      assetPath: TaaaPhotos.dailyReminder,
-                      fallbackIcon: Icons.auto_awesome_rounded,
-                      alignment: Alignment.center,
-                      borderRadius: 22,
-                      padding: const EdgeInsets.all(18),
-                      border: Border.all(color: c.line),
-                      scrimColors: c.isDark
-                          ? [
-                              const Color(0xFF2E0D16).withValues(alpha: 0.78),
-                              const Color(0xFF2E0D16).withValues(alpha: 0.90),
-                            ]
-                          : [
-                              Colors.white.withValues(alpha: 0.80),
-                              const Color(0xFFEADCD9).withValues(alpha: 0.90),
-                            ],
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.auto_awesome_rounded,
-                                  color: c.gold, size: 18),
-                              const SizedBox(width: 6),
-                              Text(
-                                'آية اليوم',
-                                style: AppTextStyles.sectionHeading(
-                                  c.main,
-                                  size: 15,
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
-                                style: TextStyle(fontSize: 12, color: c.muted),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            dailyVerse.text,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'UthmanicHafs',
-                              fontSize: 22,
-                              height: 1.9,
-                              color: c.text,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Center(
-                            child: Text(
-                              'اضغط لفتح الآية في المصحف',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: c.main.withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           );
       },
@@ -717,7 +631,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       streak > 0
-                          ? 'سلسلتك المستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+                          ? 'سلسلتك المستمرة: ${arNum(streak)} ${streak == 1 ? 'يوم' : 'أيام'}'
                           : 'سجل الطاعة الأسبوعي',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -727,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اليوم: $logged/5 صلوات • $pagesToday ص • $tasbihToday تسبيحة',
+                      'اليوم: ${arNum(logged)}/${arNum(5)} صلوات • ${arNum(pagesToday)} ص • ${arNum(tasbihToday)} تسبيحة',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: c.muted,
@@ -745,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _continueCard(BuildContext context, int page) {
+  Widget _continueCard(BuildContext context, VoidCallback onTap) {
     final c = context.appColors;
     final radius = BorderRadius.circular(22);
     return Material(
@@ -753,9 +667,7 @@ class _HomeScreenState extends State<HomeScreen> {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: () => Navigator.of(context).push(
-          AppSmoothRoute(page: ReaderScreen(initialPage: page)),
-        ),
+        onTap: onTap,
         child: TaaaPhotoBackdrop(
           assetPath: TaaaPhotos.quranCard,
           fallbackIcon: Icons.menu_book_rounded,
@@ -807,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'صفحة $page من 604',
+                      'افتح المصحف، التفسير، البحث، والعلامات المرجعية',
                       style: TextStyle(
                         fontSize: 12.2,
                         color: Colors.white.withValues(alpha: 0.84),
@@ -862,7 +774,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   Text(
-                    '$logged/5',
+                    '${arNum(logged)}/${arNum(5)}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
@@ -885,7 +797,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     logged >= 5
                         ? 'ما شاء الله! أتممت صلوات اليوم'
-                        : 'متبقٍ ${5 - logged} صلوات مسجلة',
+                        : 'متبقٍ ${arNum(5 - logged)} صلوات مسجلة',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -904,7 +816,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _shortTime(DateTime t) {
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
     final m = t.minute.toString().padLeft(2, '0');
-    return '$h:$m';
+    return arNum('$h:$m');
   }
 
   Widget _quickTile(
@@ -917,9 +829,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final c = context.appColors;
     final radius = BorderRadius.circular(18);
-    return AppPressScale(
-      scale: 0.96,
-      child: Material(
+    return Material(
       color: Colors.transparent,
       borderRadius: radius,
       child: InkWell(
@@ -977,7 +887,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-      ),
       ),
     );
   }

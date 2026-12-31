@@ -1,10 +1,55 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 class QiblaService {
+  static const MethodChannel _declinationChannel = MethodChannel(
+    'app.mr1.taaa/qibla',
+  );
   static const double kaabaLat = 21.422487;
   static const double kaabaLng = 39.826206;
+
+  static Future<double> getMagneticDeclination({
+    required double latitude,
+    required double longitude,
+  }) async {
+    final permission = await Geolocator.checkPermission();
+    var altitude = 0.0;
+    if (permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse) {
+      final position = await Geolocator.getLastKnownPosition();
+      if (position != null &&
+          position.altitude.isFinite &&
+          Geolocator.distanceBetween(
+                latitude,
+                longitude,
+                position.latitude,
+                position.longitude,
+              ) <=
+              10000) {
+        altitude = position.altitude;
+      }
+    }
+
+    final declination = await _declinationChannel.invokeMethod<num>(
+      'getMagneticDeclination',
+      {'latitude': latitude, 'longitude': longitude, 'altitude': altitude},
+    );
+    if (declination == null || !declination.isFinite) {
+      throw PlatformException(
+        code: 'invalid_declination',
+        message: 'The platform returned an invalid magnetic declination.',
+      );
+    }
+    return declination.toDouble();
+  }
+
+  static double magneticToTrueHeading(
+    double magneticHeading,
+    double declinationDegrees,
+  ) => (magneticHeading + declinationDegrees + 360) % 360;
 
   /// Exact spherical bearing (degrees clockwise from True North) to the Kaaba.
   static double calculateBearing(double lat, double lng) {
@@ -13,7 +58,8 @@ class QiblaService {
     final deltaLambda = _degToRad(kaabaLng - lng);
 
     final y = math.sin(deltaLambda) * math.cos(phi2);
-    final x = math.cos(phi1) * math.sin(phi2) -
+    final x =
+        math.cos(phi1) * math.sin(phi2) -
         math.sin(phi1) * math.cos(phi2) * math.cos(deltaLambda);
     final deg = _radToDeg(math.atan2(y, x));
     return (deg + 360.0) % 360.0;
@@ -24,7 +70,8 @@ class QiblaService {
     const earthRadiusKm = 6371.0;
     final dLat = _degToRad(kaabaLat - lat);
     final dLng = _degToRad(kaabaLng - lng);
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(_degToRad(lat)) *
             math.cos(_degToRad(kaabaLat)) *
             math.sin(dLng / 2) *
@@ -38,7 +85,7 @@ class QiblaService {
 
   /// Stable, throttled, tilt-compensated heading stream (0..360° clockwise from North)
   /// using full 3D vector cross-products (no Euler gimbal flips or jitter).
-  Stream<double> headingStream() {
+  Stream<double> headingStream({required double magneticDeclinationDegrees}) {
     final controller = StreamController<double>.broadcast();
     double ax = 0, ay = 0, az = 9.81;
     double mx = 0, my = 0, mz = 0;
@@ -83,7 +130,7 @@ class QiblaService {
       if (ny.abs() < 0.05 && hy.abs() < 0.05) {
         heading = _radToDeg(math.atan2(hx, nx));
       }
-      heading = (heading + 360.0) % 360.0;
+      heading = magneticToTrueHeading(heading, magneticDeclinationDegrees);
 
       if (!hasHeading) {
         smoothedHeading = heading;
@@ -101,48 +148,50 @@ class QiblaService {
     }
 
     controller.onListen = () {
-      accelSub = accelerometerEventStream(
-        samplingPeriod: SensorInterval.uiInterval,
-      ).listen(
-        (e) {
-          const alpha = 0.18;
-          if (!hasAccel) {
-            ax = e.x;
-            ay = e.y;
-            az = e.z;
-            hasAccel = true;
-          } else {
-            ax += alpha * (e.x - ax);
-            ay += alpha * (e.y - ay);
-            az += alpha * (e.z - az);
-          }
-        },
-        onError: (err) {
-          if (!controller.isClosed) controller.addError(err);
-        },
-      );
+      accelSub =
+          accelerometerEventStream(
+            samplingPeriod: SensorInterval.uiInterval,
+          ).listen(
+            (e) {
+              const alpha = 0.18;
+              if (!hasAccel) {
+                ax = e.x;
+                ay = e.y;
+                az = e.z;
+                hasAccel = true;
+              } else {
+                ax += alpha * (e.x - ax);
+                ay += alpha * (e.y - ay);
+                az += alpha * (e.z - az);
+              }
+            },
+            onError: (err) {
+              if (!controller.isClosed) controller.addError(err);
+            },
+          );
 
-      magSub = magnetometerEventStream(
-        samplingPeriod: SensorInterval.uiInterval,
-      ).listen(
-        (e) {
-          const alpha = 0.18;
-          if (!hasMag) {
-            mx = e.x;
-            my = e.y;
-            mz = e.z;
-            hasMag = true;
-          } else {
-            mx += alpha * (e.x - mx);
-            my += alpha * (e.y - my);
-            mz += alpha * (e.z - mz);
-          }
-          tryEmit();
-        },
-        onError: (err) {
-          if (!controller.isClosed) controller.addError(err);
-        },
-      );
+      magSub =
+          magnetometerEventStream(
+            samplingPeriod: SensorInterval.uiInterval,
+          ).listen(
+            (e) {
+              const alpha = 0.18;
+              if (!hasMag) {
+                mx = e.x;
+                my = e.y;
+                mz = e.z;
+                hasMag = true;
+              } else {
+                mx += alpha * (e.x - mx);
+                my += alpha * (e.y - my);
+                mz += alpha * (e.z - mz);
+              }
+              tryEmit();
+            },
+            onError: (err) {
+              if (!controller.isClosed) controller.addError(err);
+            },
+          );
     };
 
     controller.onCancel = () {

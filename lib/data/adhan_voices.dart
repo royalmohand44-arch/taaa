@@ -1,3 +1,5 @@
+import '../utils/arabic_numerals.dart';
+
 class AdhanVoice {
   final String id;
   final String name;
@@ -15,7 +17,9 @@ class AdhanVoice {
     this.fajr = false,
   });
 
-  String get sizeLabel => '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  /// Arabic-numeral size label, shown before/during/after download —
+  /// every download in the app displays its size, however small.
+  String get sizeLabel => formatBytes(sizeBytes);
   String get remoteUrl =>
       'https://raw.githubusercontent.com/royalmohand44-arch/-/main/adhan-packs/$file';
 }

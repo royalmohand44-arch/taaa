@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:quran_library/quran_library.dart' show AudioPlayer;
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/living_tasbih.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
@@ -259,7 +260,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                                     label: _justCompletedRound
                                         ? 'ما شاء الله! تمّت الدورة'
                                         : (rounds > 0
-                                            ? 'أتممت $rounds ${rounds == 1 ? 'دورة' : 'دورات'}'
+                                            ? 'أتممت ${arNum(rounds)} ${rounds == 1 ? 'دورة' : 'دورات'}'
                                             : 'الدورة الأولى'),
                                     active: _justCompletedRound || rounds > 0,
                                     icon: Icons.auto_awesome_rounded,
@@ -276,7 +277,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '$count',
+                                    arNum(count),
                                     style: TextStyle(
                                       fontSize: 40,
                                       height: 1.0,
@@ -290,7 +291,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'الهدف $target',
+                                    'الهدف ${arNum(target)}',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
@@ -352,7 +353,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                             color: target == t ? c.main : c.line,
                           ),
                           label: Text(
-                            '$t',
+                            arNum(t),
                             style: TextStyle(
                               color: target == t
                                   ? (c.isDark ? c.bg : Colors.white)

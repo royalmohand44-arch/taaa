@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:quran_library/quran_library.dart';
 import '../widgets/app_motion.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +18,6 @@ import 'adhkar_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
 import 'prayer_screen.dart';
-import 'quran_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -204,6 +206,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     setState(() => _index = i);
   }
 
+  // _tabFade is kept (unused for opacity now) so the controller wiring
+  // in initState/dispose stays stable; the fade itself was removed in
+  // Phase 22 for tap responsiveness.
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -215,16 +221,27 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final pages = [
       HomeScreen(onSwitchTab: _setTab),
       const PrayerScreen(),
-      const QuranScreen(),
+      QuranLibraryScreen(
+        parentContext: context,
+        isDark: Theme.of(context).brightness == Brightness.dark,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? null
+            : const Color(0xFFFDF8E8),
+        useDefaultAppBar: true,
+        isShowTasmeeControl: false,
+        onPageChanged: (_) => unawaited(
+          AppServices.of(context).settings.recordPageRead(),
+        ),
+      ),
       const AdhkarScreen(),
       const MoreScreen(),
     ];
 
-    // Zero-lag tab switching keeping scroll positions alive, with a
-    // short soft fade (180ms) on the freshly shown page only. The
-    // IndexedStack itself is never remounted, so no state is lost.
-    // Keep tab changes immediate. A full-screen opacity layer on top of the
-    // IndexedStack caused unnecessary compositing while scrolling each tab.
+    // Zero-lag tab switching keeping scroll positions alive.
+    // Phase 22: dropped the per-switch FadeTransition — fading the whole
+    // IndexedStack forces an offscreen save-layer of the entire tab on
+    // every switch, which made taps feel laggy. Instant switch instead;
+    // visual feedback comes from the pill navigation itself.
     final animatedPages = IndexedStack(
       index: _index,
       children: pages,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:quran_library/quran_library.dart' show QuranLibrary;
 import 'app_state.dart';
 import 'screens/splash_screen.dart';
 import 'services/audio_service.dart';
@@ -16,6 +17,9 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await QuranLibrary.init(
+    appIconPathForPlayAudioInBackground: 'assets/images/app_icon.png',
+  );
 
   // Edge-to-edge system bars
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

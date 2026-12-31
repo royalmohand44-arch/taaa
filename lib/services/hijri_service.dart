@@ -1,3 +1,5 @@
+import '../utils/arabic_numerals.dart';
+
 class HijriDate {
   final int year;
   final int month;
@@ -27,9 +29,9 @@ class HijriDate {
   String get monthName =>
       (month >= 1 && month <= 12) ? monthNames[month - 1] : '';
 
-  String format() => '$day $monthName $year هـ';
+  String format() => '${arNum(day)} $monthName ${arNum(year)} هـ';
 
-  String shortFormat() => '$day $monthName';
+  String shortFormat() => '${arNum(day)} $monthName';
 
   bool get isWhiteDay => day == 13 || day == 14 || day == 15;
 

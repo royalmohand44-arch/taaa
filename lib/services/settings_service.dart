@@ -20,13 +20,9 @@ class SettingsService extends ChangeNotifier {
   static const _kLat = 'taaa_lat';
   static const _kLng = 'taaa_lng';
   static const _kUseGps = 'taaa_use_gps';
-  static const _kLastPage = 'taaa_last_page';
   static const _kTasbih = 'taaa_tasbih';
   static const _kTasbihTarget = 'taaa_tasbih_target';
   static const _kPrayerLog = 'taaa_prayer_log';
-  static const _kKhatmaDays = 'taaa_khatma_days';
-  static const _kKhatmaPages = 'taaa_khatma_pages';
-  static const _kFontScale = 'taaa_mushaf_scale';
   static const _kWhiteDaysReminder = 'taaa_white_days_rem';
   static const _kMonThuReminder = 'taaa_mon_thu_rem';
   static const _kMorningAdhkarRem = 'taaa_morning_adhkar_rem';
@@ -34,15 +30,10 @@ class SettingsService extends ChangeNotifier {
   static const _kAfterPrayerAdhkarRem = 'taaa_after_prayer_adhkar_rem';
   static const _kSleepAdhkarRem = 'taaa_sleep_adhkar_rem';
   static const _kPostAdhanDuaa = 'taaa_post_adhan_duaa';
-  static const _kKeepScreenOn = 'taaa_keep_screen_on';
   static const _kHapticEnabled = 'taaa_haptic_enabled';
-  static const _kReaderToneDefault = 'taaa_reader_tone_default';
   static const _kAutoAdvanceAdhkar = 'taaa_auto_advance_adhkar';
-  static const _kShowDailyAyahCard = 'taaa_show_daily_ayah';
   static const _kTasbihSound = 'taaa_tasbih_sound';
   static const _kDailyActivity = 'taaa_daily_activity';
-  static const _kAyahReciter = 'taaa_ayah_reciter';
-  static const _kAyahRepeat = 'taaa_ayah_repeat';
   static const _kPrayerOffsets = 'taaa_prayer_offsets';
   static const _kTasbihByPhrase = 'taaa_tasbih_by_phrase';
   static const _kTasbihPhraseIdx = 'taaa_tasbih_phrase_idx';
@@ -69,13 +60,9 @@ class SettingsService extends ChangeNotifier {
   double lat = kCities.first.lat;
   double lng = kCities.first.lng;
   bool useGps = false;
-  int lastPage = 1;
   int tasbihCount = 0;
   int tasbihTarget = 33;
   Map<String, List<int>> prayerLog = {};
-  int khatmaDays = 30;
-  Set<int> khatmaPages = {};
-  double mushafFontScale = 1.0;
   bool whiteDaysReminder = false;
   bool monThuReminder = false;
   // Core daily adhkar reminders — enabled by default.
@@ -85,14 +72,9 @@ class SettingsService extends ChangeNotifier {
   bool sleepAdhkarReminder = true;
   // Post-Adhan Duaa ("اللهم رب هذه الدعوة التامة") by Sheikh Al-Shaarawi — ON by default.
   bool postAdhanDuaaEnabled = true;
-  bool keepScreenOn = true;
   bool hapticEnabled = true;
-  String readerToneDefault = 'auto'; // auto, parchment, pure, night
   bool autoAdvanceAdhkar = true;
-  bool showDailyAyahCard = true;
   bool tasbihSound = true;
-  String ayahReciter = 'Alafasy_128kbps';
-  int ayahRepeat = 1; // 1, 3, 5, or 0 for infinite loop
   Map<String, Map<String, int>> dailyActivity = {};
   /// Per-prayer minute adjustments (-15..+15) to match local mosque Adhan.
   Map<int, int> prayerOffsets = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
@@ -128,11 +110,8 @@ class SettingsService extends ChangeNotifier {
     lat = _prefs.getDouble(_kLat) ?? kCities.first.lat;
     lng = _prefs.getDouble(_kLng) ?? kCities.first.lng;
     useGps = _prefs.getBool(_kUseGps) ?? false;
-    lastPage = (_prefs.getInt(_kLastPage) ?? 1).clamp(1, 604);
     tasbihCount = _prefs.getInt(_kTasbih) ?? 0;
     tasbihTarget = _prefs.getInt(_kTasbihTarget) ?? 33;
-    khatmaDays = _prefs.getInt(_kKhatmaDays) ?? 30;
-    mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
     whiteDaysReminder = _prefs.getBool(_kWhiteDaysReminder) ?? false;
     monThuReminder = _prefs.getBool(_kMonThuReminder) ?? false;
     morningAdhkarReminder = _prefs.getBool(_kMorningAdhkarRem) ?? true;
@@ -141,14 +120,9 @@ class SettingsService extends ChangeNotifier {
         _prefs.getBool(_kAfterPrayerAdhkarRem) ?? true;
     sleepAdhkarReminder = _prefs.getBool(_kSleepAdhkarRem) ?? true;
     postAdhanDuaaEnabled = _prefs.getBool(_kPostAdhanDuaa) ?? true;
-    keepScreenOn = _prefs.getBool(_kKeepScreenOn) ?? true;
     hapticEnabled = _prefs.getBool(_kHapticEnabled) ?? true;
-    readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
     autoAdvanceAdhkar = _prefs.getBool(_kAutoAdvanceAdhkar) ?? true;
-    showDailyAyahCard = _prefs.getBool(_kShowDailyAyahCard) ?? true;
     tasbihSound = _prefs.getBool(_kTasbihSound) ?? true;
-    ayahReciter = _prefs.getString(_kAyahReciter) ?? 'Alafasy_128kbps';
-    ayahRepeat = _prefs.getInt(_kAyahRepeat) ?? 1;
     tasbihSelectedPhrase = _prefs.getInt(_kTasbihPhraseIdx) ?? 0;
 
     final rawOffsets = _prefs.getString(_kPrayerOffsets);
@@ -206,11 +180,6 @@ class SettingsService extends ChangeNotifier {
       );
     }
 
-    final rawKhatma = _prefs.getStringList(_kKhatmaPages);
-    if (rawKhatma != null) {
-      khatmaPages = rawKhatma.map((e) => int.tryParse(e) ?? 0).where((e) => e > 0).toSet();
-    }
-
     final rawAdhanMap = _prefs.getString(_kPrayerAdhanVoices);
     if (rawAdhanMap != null) {
       try {
@@ -256,9 +225,7 @@ class SettingsService extends ChangeNotifier {
     } else {
       final isExistingUser = _prefs.containsKey(_kCityName) ||
           useGps ||
-          lastPage > 1 ||
-          prayerLog.isNotEmpty ||
-          khatmaPages.isNotEmpty;
+          prayerLog.isNotEmpty;
       onboardingDone = isExistingUser;
     }
   }
@@ -431,20 +398,6 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setLastPage(int page) async {
-    final safe = page.clamp(1, 604);
-    if (safe == lastPage) return;
-    lastPage = safe;
-    await _prefs.setInt(_kLastPage, safe);
-    notifyListeners();
-  }
-
-  Future<void> setMushafFontScale(double scale) async {
-    mushafFontScale = scale.clamp(0.75, 1.5);
-    await _prefs.setDouble(_kFontScale, mushafFontScale);
-    notifyListeners();
-  }
-
   Future<void> setTasbih(int count) async {
     final delta = count > tasbihCount ? (count - tasbihCount) : 0;
     tasbihCount = count;
@@ -459,18 +412,6 @@ class SettingsService extends ChangeNotifier {
   Future<void> setTasbihSound(bool v) async {
     tasbihSound = v;
     await _prefs.setBool(_kTasbihSound, v);
-    notifyListeners();
-  }
-
-  Future<void> setAyahReciter(String slug) async {
-    ayahReciter = slug;
-    await _prefs.setString(_kAyahReciter, slug);
-    notifyListeners();
-  }
-
-  Future<void> setAyahRepeat(int count) async {
-    ayahRepeat = count;
-    await _prefs.setInt(_kAyahRepeat, count);
     notifyListeners();
   }
 
@@ -491,7 +432,9 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> recordPageRead() => _bumpActivity('p', 1);
-  Future<void> recordAdhkar() => _bumpActivity('a', 1);
+  /// Records [times] dhikr taps at once (Phase 22: the adhkar counter
+  /// batches taps and flushes in groups instead of writing prefs per tap).
+  Future<void> recordAdhkar([int times = 1]) => _bumpActivity('a', times);
 
   String _keyForDate(DateTime dt) =>
       '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
@@ -605,17 +548,12 @@ class SettingsService extends ChangeNotifier {
         'cityName': cityName,
         'lat': lat,
         'lng': lng,
-        'lastPage': lastPage,
         'tasbihCount': tasbihCount,
         'tasbihTarget': tasbihTarget,
         'tasbihCountsByPhrase':
             tasbihCountsByPhrase.map((k, v) => MapEntry('$k', v)),
         'tasbihSelectedPhrase': tasbihSelectedPhrase,
         'prayerLog': prayerLog,
-        'khatmaDays': khatmaDays,
-        'khatmaPages': khatmaPages.toList(),
-        'mushafFontScale': mushafFontScale,
-        'readerToneDefault': readerToneDefault,
         'dailyActivity': dailyActivity,
       };
 
@@ -627,10 +565,6 @@ class SettingsService extends ChangeNotifier {
     if (data['madhab'] is String) {
       madhab = data['madhab'] as String;
       await _prefs.setString(_kMadhab, madhab);
-    }
-    if (data['lastPage'] is num) {
-      lastPage = (data['lastPage'] as num).toInt().clamp(1, 604);
-      await _prefs.setInt(_kLastPage, lastPage);
     }
     if (data['tasbihTarget'] is num) {
       tasbihTarget = (data['tasbihTarget'] as num).toInt();
@@ -665,16 +599,6 @@ class SettingsService extends ChangeNotifier {
       );
       await _prefs.setString(_kPrayerLog, jsonEncode(prayerLog));
     }
-    if (data['khatmaPages'] is List) {
-      khatmaPages = (data['khatmaPages'] as List)
-          .map((e) => (e as num).toInt())
-          .where((e) => e >= 1 && e <= 604)
-          .toSet();
-      await _prefs.setStringList(
-        _kKhatmaPages,
-        khatmaPages.map((e) => e.toString()).toList(),
-      );
-    }
     if (data['dailyActivity'] is Map) {
       dailyActivity = (data['dailyActivity'] as Map).map(
         (k, v) => MapEntry(
@@ -684,31 +608,6 @@ class SettingsService extends ChangeNotifier {
       );
       await _prefs.setString(_kDailyActivity, jsonEncode(dailyActivity));
     }
-    notifyListeners();
-  }
-
-  Future<void> setKhatmaDays(int days) async {
-    khatmaDays = days;
-    await _prefs.setInt(_kKhatmaDays, days);
-    notifyListeners();
-  }
-
-  Future<void> toggleKhatmaPage(int page) async {
-    if (khatmaPages.contains(page)) {
-      khatmaPages.remove(page);
-    } else {
-      khatmaPages.add(page);
-    }
-    await _prefs.setStringList(
-      _kKhatmaPages,
-      khatmaPages.map((e) => e.toString()).toList(),
-    );
-    notifyListeners();
-  }
-
-  Future<void> resetKhatma() async {
-    khatmaPages.clear();
-    await _prefs.remove(_kKhatmaPages);
     notifyListeners();
   }
 
@@ -754,21 +653,9 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setKeepScreenOn(bool v) async {
-    keepScreenOn = v;
-    await _prefs.setBool(_kKeepScreenOn, v);
-    notifyListeners();
-  }
-
   Future<void> setHapticEnabled(bool v) async {
     hapticEnabled = v;
     await _prefs.setBool(_kHapticEnabled, v);
-    notifyListeners();
-  }
-
-  Future<void> setReaderToneDefault(String value) async {
-    readerToneDefault = value;
-    await _prefs.setString(_kReaderToneDefault, value);
     notifyListeners();
   }
 
@@ -778,32 +665,17 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setShowDailyAyahCard(bool v) async {
-    showDailyAyahCard = v;
-    await _prefs.setBool(_kShowDailyAyahCard, v);
-    notifyListeners();
-  }
-
-  /// Resets UI/reading preferences safely without wiping saved bookmarks,
-  /// prayer history, or khatma progress.
+  /// Resets UI preferences without wiping prayer history.
   Future<void> resetDisplayPreferences() async {
     dark = false;
     palette = AppPalette.emerald;
-    mushafFontScale = 1.0;
-    keepScreenOn = true;
     hapticEnabled = true;
-    readerToneDefault = 'auto';
     autoAdvanceAdhkar = true;
-    showDailyAyahCard = true;
     tasbihTarget = 33;
     await _prefs.setBool(_kDark, dark);
     await _prefs.setInt(_kPalette, palette.index);
-    await _prefs.setDouble(_kFontScale, mushafFontScale);
-    await _prefs.setBool(_kKeepScreenOn, keepScreenOn);
     await _prefs.setBool(_kHapticEnabled, hapticEnabled);
-    await _prefs.setString(_kReaderToneDefault, readerToneDefault);
     await _prefs.setBool(_kAutoAdvanceAdhkar, autoAdvanceAdhkar);
-    await _prefs.setBool(_kShowDailyAyahCard, showDailyAyahCard);
     await _prefs.setInt(_kTasbihTarget, tasbihTarget);
     notifyListeners();
   }

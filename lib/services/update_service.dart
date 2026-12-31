@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 import '../app_info.dart';
+import '../utils/arabic_numerals.dart';
 
 /// User-facing state for Shorebird OTA updates inside TAA'A.
 enum AppUpdateState {
@@ -43,9 +44,10 @@ class UpdateService extends ChangeNotifier {
       _state == AppUpdateState.restartRequired && !_restartNoticeDismissed;
 
   String get versionLabel {
-    final base = 'الإصدار ${AppInfo.version} (${AppInfo.buildNumber})';
+    final base =
+        'الإصدار ${arNum(AppInfo.version)} (${arNum(AppInfo.buildNumber)})';
     if (_currentPatchNumber != null) {
-      return '$base • تحديث داخلي #$_currentPatchNumber';
+      return '$base • تحديث داخلي #${arNum(_currentPatchNumber)}';
     }
     return base;
   }

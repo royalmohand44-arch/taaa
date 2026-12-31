@@ -348,7 +348,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: AppFonts.display,
-                        fontFamilyFallback: [AppFonts.body, AppFonts.body],
+                        fontFamilyFallback: [AppFonts.body],
                         color: Color(0xFFEADCD9),
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
@@ -360,7 +360,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: AppFonts.display,
-                        fontFamilyFallback: [AppFonts.body, AppFonts.body],
+                        fontFamilyFallback: [AppFonts.body],
                         color: Color(0xFFEADCD9),
                         fontSize: 36,
                         fontWeight: FontWeight.w900,
@@ -391,6 +391,8 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                             color: Colors.white,
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
+                            fontFamily: AppFonts.display,
+                            fontFamilyFallback: [AppFonts.body],
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -406,6 +408,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                         color: Colors.white.withValues(alpha: 0.80),
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
+                        fontFamily: AppFonts.body,
                       ),
                     ),
                   ],
@@ -478,7 +481,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                 'يتبعه دعاء ما بعد الأذان بصوت الشيخ محمد متولي الشعراوي',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontFamily: 'Tajawal',
+                                  fontFamily: AppFonts.body,
                                   color: const Color(0xFFEADCD9)
                                       .withValues(alpha: 0.90),
                                   fontSize: 11.2,
@@ -539,6 +542,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                         color: Color(0xFF2E0D16),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
+                                        fontFamily: AppFonts.body,
                                       ),
                                     ),
                                   ],

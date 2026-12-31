@@ -75,9 +75,8 @@ class TaaaBrand {
 
 /// Centralized font family registry for TAA'A.
 ///
-/// Calligraphy / manuscript fonts (`UthmanicHafs`, `Elgharib*`) are strictly
-/// untouched and remain dedicated to the Quran Mushaf, Basmala, Surah headers,
-/// and 5-prayer calligraphy.
+/// App-specific calligraphy fonts remain for prayer and dhikr content; the
+/// Quran library bundles and manages its own Mushaf fonts.
 abstract final class AppFonts {
   /// Clean everyday UI text, subtitles, settings, chips, buttons & nav labels.
   static const String body = 'ThickNaskhSwash';
@@ -92,8 +91,6 @@ abstract final class AppFonts {
   /// Editorial Arabic serif for reflective reading (Hadith, Adhkar body).
   static const String thmanyah = 'ThmanyahSerif';
 
-  /// Preserved manuscript font for the Holy Quran.
-  static const String quran = 'UthmanicHafs';
 }
 
 /// Typography hierarchy: Milan Titles for primary headings, Azahar Display
@@ -109,7 +106,7 @@ abstract final class AppTextStyles {
   /// Splash app brand title (`طاعة`) — Primary Azahar Display.
   static TextStyle splashBrand(Color color) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: 44,
         fontWeight: FontWeight.w900,
         height: 1.24,
@@ -128,7 +125,7 @@ abstract final class AppTextStyles {
   /// Primary brand / main shell headers (`طاعة`, `المزيد`) — Azahar Display.
   static TextStyle brandTitle(Color color, {double size = 24}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.28,
@@ -138,7 +135,7 @@ abstract final class AppTextStyles {
   /// Primary screen & AppBar titles (Prayer, Quran, Adhkar, etc.) — Azahar Display.
   static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
         fontFamily: AppFonts.display,
-        fontFamilyFallback: const [AppFonts.body, AppFonts.body],
+        fontFamilyFallback: const [AppFonts.body],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.30,

@@ -5,6 +5,7 @@ import '../data/prayer_calligraphy.dart';
 import '../models/prayer_models.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import 'photo_card.dart';
 
 /// Luxury prayer-times hero card featuring:
@@ -58,7 +59,7 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
     final h = safe.inHours.toString().padLeft(2, '0');
     final m = (safe.inMinutes % 60).toString().padLeft(2, '0');
     final s = (safe.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    return arNum('$h:$m:$s');
   }
 
   /// Normalized progress [0.0 .. 1.0] across the 6 stations using piecewise
@@ -381,7 +382,7 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
   String _compactTime(DateTime t) {
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
     final m = t.minute.toString().padLeft(2, '0');
-    return '$h:$m';
+    return arNum('$h:$m');
   }
 }
 

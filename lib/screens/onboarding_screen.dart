@@ -11,7 +11,7 @@ import '../widgets/ambient_soft_backdrop.dart';
 import 'main_shell.dart';
 
 /// Concise, luxury 3-step onboarding tour for brand-new users:
-/// 1. Welcome to TAA'A & core daily essentials (pure B&W Quran, Adhan, Adhkar).
+/// 1. Welcome to TAA'A & core daily essentials (Quran, Adhan, Adhkar).
 /// 2. Full-screen Adhan, Muezzin selection & smart daily reminders.
 /// 3. Automatic GPS location & regional prayer calculation setup with live
 ///    preview of today's 5 prayer times + manual city fallback.
@@ -572,7 +572,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               border: Border.all(color: c.line),
             ),
             child: Text(
-              'طاعة تطبيق إسلامي يجمع المصحف الشريف، ومواقيت الصلاة والأذان، والأذكار، والتلاوات، والقبلة، والختمة في مكان واحد. يمكنك متابعة قراءتك ووردك اليومي، والرجوع إلى موضعك، وضبط التطبيق بالطريقة التي تناسبك.',
+              'طاعة تطبيق إسلامي يجمع المصحف الشريف، ومواقيت الصلاة والأذان، والأذكار، والتلاوات، والقبلة في مكان واحد. يمكنك متابعة قراءتك والرجوع إلى موضعك، وضبط التطبيق بالطريقة التي تناسبك.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppFonts.body,

@@ -13,6 +13,7 @@ import '../models/adhkar_models.dart';
 String adhkarNorm(String s) {
   var out = HisnItem.stripArabicTashkeel(s);
   out = out
+      .replaceAll('\u0640', '') // tatweel/kashida (e.g. in الـه) must not break matching
       .replaceAll(RegExp(r'[إأآٱ]'), 'ا')
       .replaceAll('ة', 'ه')
       .replaceAll(RegExp(r'[^\u0621-\u064A0-9 ]'), ' ');
@@ -834,28 +835,78 @@ const List<HisnItem> kSupplementalHisnItems = [
   ),
 ];
 
-/// الترتيب القانوني لأذكاري الصباح والمساء كما في حصن المسلم:
-/// افتتاحية، آية الكرسي، المعوذات، أصبحنا/أمسينا، سيد الاستغفار،
+/// الترتيب القانوني لأذكار الصباح والمساء والنوم وبعد الصلاة كما في حصن المسلم.
+/// الصباح/المساء: افتتاحية، آية الكرسي، المعوذات، أصبحنا/أمسينا، سيد الاستغفار،
 /// بقية الأذكار بترتيبها الثابت، ثم التكرارات الكبيرة فالصلاة على النبي.
+/// النوم: باسمك اللهم أموت وأحيا، دعاء الاضطجاع، أذكار الاستسلام، آية الكرسي،
+/// خواتيم البقرة، المعوذات بالنفث، التسبيح، ثم سورتي السجدة والملك.
+/// بعد الصلاة: الاستغفار والسلام، التهليل، التسبيح ٣٣، آية الكرسي، المعوذات.
 /// أي باب آخر يبقى بترتيب بياناته الأصلي (وهو ترتيب الكتاب نفسه).
 List<HisnItem> organizeAdhkarItems(
   String chapterNormalizedName,
   List<HisnItem> items,
 ) {
   final chapter = adhkarNorm(chapterNormalizedName);
-  final isMorning = chapter == adhkarNorm('أذكار الصباح');
+  final isMorning =
+      chapter == adhkarNorm('أذكار الصباح') ||
+      chapter.contains(adhkarNorm('اذكار الصباح'));
   final isEvening = chapter == adhkarNorm('أذكار المساء');
-  if (!isMorning && !isEvening) return items;
+  final isSleep = chapter == adhkarNorm('أذكار النوم');
+  final isAfterPrayer =
+      chapter.contains(adhkarNorm('بعد السلام من الصلاة'));
+  if (!isMorning && !isEvening && !isSleep && !isAfterPrayer) return items;
+
+  int rankSleep(String c) {
+    bool has(String needle) => c.contains(adhkarNorm(needle));
+    if (has('باسمك اللهم أموت وأحيا')) return 0;
+    if (has('اللهم قني عذابك يوم تبعث عبادك')) return 1;
+    if (has('باسمك ربي وضعت جنبي')) return 2;
+    if (has('اللهم أسلمت نفسي إليك')) return 3;
+    if (has('اللهم إنك خلقت نفسي')) return 4;
+    if (has('رب السموات السبع')) return 5;
+    if (has('الحمد لله الذي أطعمنا وسقانا')) return 6;
+    if (has('اللهم عالم الغيب والشهادة')) return 7;
+    if (has('الله لا إله إلا هو الحي')) return 8;
+    if (has('آمن الرسول بما أنزل إليه')) return 9;
+    if (has('يجمع كفيه ثم ينفث فيهما')) return 10;
+    if (c == adhkarNorm('سبحان الله')) return 11;
+    if (c == adhkarNorm('الحمد لله')) return 12;
+    if (c == adhkarNorm('الله أكبر')) return 13;
+    if (has('تنزيل') || has('تبارك الذي بيده الملك')) return 14;
+    return 50;
+  }
+
+  int rankAfterPrayer(String c, HisnItem item) {
+    bool has(String needle) => c.contains(adhkarNorm(needle));
+    if (c.startsWith(adhkarNorm('أستغفر الله'))) return 0;
+    if (has('اللهم أنت السلام')) return 0;
+    if (has('لا مانع لما أعطيت')) return 1;
+    if (has('سبحان الله والحمد لله والله أكبر')) return 2;
+    if (has('الحي القيوم لا تأخذه سنة ولا نوم')) return 3;
+    if (has('قل هو الله أحد')) return 4;
+    if (has('يحيي ويميت')) return 5;
+    if (has('لا إله إلا الله وحده لا شريك له له الملك وله الحمد')) return 6;
+    if (has('أسألك علما نافعا ورزقا طيبا وعملا متقبلا')) return 7;
+    return 50;
+  }
 
   int rankOf(HisnItem item) {
     final c = adhkarNorm(item.content);
     bool has(String needle) => c.contains(adhkarNorm(needle));
 
+    if (isSleep) return rankSleep(c);
+    if (isAfterPrayer) return rankAfterPrayer(c, item);
+
     if (c.startsWith(adhkarNorm('الحمد لله وحده والصلاة والسلام على من لا نبي بعده'))) {
       return 0;
     }
     if (has('الحي القيوم لا تأخذه سنة ولا نوم')) return 1;
-    if (has('قل هو الله أحد')) return 2;
+    if (has('قل هو الله أحد') ||
+        has('قل أعوذ برب الفلق') ||
+        has('قل أعوذ برب الناس')) {
+      return 2;
+    }
+    if (has('أصبحنا وأصبح الملك لله') || has('أمسينا وأمسى الملك لله')) return 3;
     if (has('خير ما في هذا اليوم') || has('خير ما في هذه الليلة')) return 3;
     if (has('اللهم بك أصبحنا') || has('اللهم بك أمسينا')) return 4;
     if (has('اللهم أنت ربي لا إله إلا أنت')) return 5;

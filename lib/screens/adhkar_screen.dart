@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../data/adhkar_virtues.dart';
 import '../models/adhkar_models.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
@@ -627,19 +628,37 @@ class AdhkarChapterScreen extends StatefulWidget {
 }
 
 class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
-  final Map<int, int> _left = {};
   late Set<int> _done;
   late final List<GlobalKey> _itemKeys;
   final ScrollController _scroll = ScrollController();
+
+  // Phase 22 perf: per-item counter notifiers. A tap now rebuilds ONLY
+  // the tapped card (was: setState rebuilding the whole list of
+  // Arabic-text cards on every tap — the visible tap lag).
+  late final List<ValueNotifier<int>> _lefts;
+  final ValueNotifier<int> _doneCount = ValueNotifier<int>(0);
+  AppServices? _services;
+  int _pendingRecords = 0;
+
+  void _flushRecords() {
+    final services = _services;
+    if (services != null && _pendingRecords > 0) {
+      services.settings.recordAdhkar(_pendingRecords);
+      _pendingRecords = 0;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _done = Set<int>.from(widget.initialDone);
+    _doneCount.value = _done.length;
     _itemKeys = List.generate(widget.items.length, (_) => GlobalKey());
-    for (final idx in _done) {
-      _left[idx] = 0;
-    }
+    _lefts = List.generate(widget.items.length, (i) {
+      final item = widget.items[i];
+      final target = item.count <= 0 ? 1 : item.count;
+      return ValueNotifier<int>(_done.contains(i) ? 0 : target);
+    });
   }
 
   void _scrollToItem(int index) {
@@ -651,7 +670,8 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
       Scrollable.ensureVisible(
         ctx,
         alignment: 0.04,
-        duration: const Duration(milliseconds: 420),
+        // Phase 22: was 420ms — felt slow moving to the next dhikr.
+        duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
       );
     });
@@ -659,6 +679,11 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
 
   @override
   void dispose() {
+    _flushRecords();
+    for (final n in _lefts) {
+      n.dispose();
+    }
+    _doneCount.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -673,19 +698,21 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
   }
 
   void _resetAll() {
-    setState(() {
-      _left.clear();
-      _done.clear();
-    });
+    for (var i = 0; i < widget.items.length; i++) {
+      final item = widget.items[i];
+      _lefts[i].value = item.count <= 0 ? 1 : item.count;
+    }
+    _done.clear();
+    _doneCount.value = 0;
     widget.onDoneChanged(<int>{});
   }
 
   @override
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
+    _services = services;
     final c = context.appColors;
     final total = widget.items.length;
-    final progress = total == 0 ? 0.0 : (_done.length / total).clamp(0.0, 1.0);
 
     return AmbientSoftBackdrop(
       child: Scaffold(
@@ -704,36 +731,57 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         actions: [
-          Center(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: Text(
-                '${_done.length}/$total',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: progress >= 1.0 ? c.gold : c.main,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
+          // Phase 22: progress text/button rebuild only when the done
+          // count actually changes (per-item notifier), not on taps.
+          ValueListenableBuilder<int>(
+            valueListenable: _doneCount,
+            builder: (context, doneCount, _) {
+              final p =
+                  total == 0 ? 0.0 : (doneCount / total).clamp(0.0, 1.0);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: Text(
+                        '${arNum(doneCount)}/${arNum(total)}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: p >= 1.0 ? c.gold : c.main,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (doneCount > 0)
+                    IconButton(
+                      tooltip: 'إعادة العد',
+                      onPressed: _resetAll,
+                      icon: const Icon(Icons.refresh_rounded, size: 21),
+                    ),
+                ],
+              );
+            },
           ),
-          if (_done.isNotEmpty)
-            IconButton(
-              tooltip: 'إعادة العد',
-              onPressed: _resetAll,
-              icon: const Icon(Icons.refresh_rounded, size: 21),
-            ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3.5),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 3.5,
-            backgroundColor: c.soft,
-            valueColor: AlwaysStoppedAnimation(
-              progress >= 1.0 ? c.gold : c.main,
-            ),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _doneCount,
+            builder: (context, doneCount, _) {
+              final p =
+                  total == 0 ? 0.0 : (doneCount / total).clamp(0.0, 1.0);
+              return LinearProgressIndicator(
+                value: p,
+                minHeight: 3.5,
+                backgroundColor: c.soft,
+                valueColor: AlwaysStoppedAnimation(
+                  p >= 1.0 ? c.gold : c.main,
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -749,8 +797,6 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
         itemBuilder: (context, i) {
                 final item = widget.items[i];
                 final target = item.count <= 0 ? 1 : item.count;
-                final left = _left[i] ?? target;
-                final done = left <= 0;
                 final virtue = adhkarVirtueFor(item);
 
                 return Padding(
@@ -758,7 +804,12 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                   padding: EdgeInsets.only(
                     bottom: i == widget.items.length - 1 ? 0 : 10,
                   ),
-                  child: AppEntrance(
+                  // Phase 22: only THIS card rebuilds on tap.
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _lefts[i],
+                    builder: (context, left, _) {
+                      final done = left <= 0;
+                      return AppEntrance(
                     index: i,
                     child: AppPressScale(
                       scale: 0.985,
@@ -773,15 +824,15 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                           HapticFeedback.lightImpact();
                         }
                         final nextLeft = left - 1;
-                        setState(() {
-                          _left[i] = nextLeft;
-                          if (nextLeft <= 0) {
-                            _done.add(i);
-                          }
-                        });
-                        services.settings.recordAdhkar();
+                        _lefts[i].value = nextLeft;
+                        // Batch activity writes (was a prefs write per tap).
+                        _pendingRecords++;
+                        if (_pendingRecords >= 15) _flushRecords();
                         if (nextLeft <= 0) {
+                          _done.add(i);
+                          _doneCount.value = _done.length;
                           widget.onDoneChanged(Set<int>.from(_done));
+                          _flushRecords();
                           if (services.settings.autoAdvanceAdhkar &&
                               i + 1 < widget.items.length) {
                             _scrollToItem(i + 1);
@@ -894,10 +945,9 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                               if (done)
                                 TextButton(
                                   onPressed: () {
-                                    setState(() {
-                                      _left.remove(i);
-                                      _done.remove(i);
-                                    });
+                                    _lefts[i].value = target;
+                                    _done.remove(i);
+                                    _doneCount.value = _done.length;
                                     widget.onDoneChanged(Set<int>.from(_done));
                                   },
                                   child: const Text('إعادة'),
@@ -910,9 +960,10 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                   ),
                   ),
                   ),
-                ),
-              );
-          
+                  );
+                    },
+                  ),
+                );
         },
       ),
     ),

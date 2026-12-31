@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/hadith_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/arabic_numerals.dart';
 import '../widgets/photo_card.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 
@@ -19,6 +20,7 @@ class _HadithScreenState extends State<HadithScreen> {
   bool _loading = false;
   String? _error;
   List<HadithEntry> _items = [];
+  int _sizeBytes = 0; // Phase 22: cached download size for display
 
   @override
   void initState() {
@@ -33,10 +35,12 @@ class _HadithScreenState extends State<HadithScreen> {
     });
     try {
       final list = await HadithService.loadCollection(_collection);
+      final size = await HadithService.collectionSizeBytes(_collection);
       if (!mounted) return;
       setState(() {
         _items = list;
         _loading = false;
+        _sizeBytes = size;
       });
     } catch (_) {
       if (!mounted) return;
@@ -121,7 +125,7 @@ class _HadithScreenState extends State<HadithScreen> {
                     const Spacer(),
                     if (!_loading && _error == null)
                       Text(
-                        '${filtered.length} حديث',
+                        '${arNum(filtered.length)} حديث${_sizeBytes > 0 ? ' • ${formatBytes(_sizeBytes)}' : ''}',
                         style: TextStyle(fontSize: 12, color: c.muted),
                       ),
                   ],
@@ -212,7 +216,7 @@ class _HadithScreenState extends State<HadithScreen> {
                                               BorderRadius.circular(20),
                                         ),
                                         child: Text(
-                                          '$bookLabel • رقم ${h.number}',
+                                          '$bookLabel • رقم ${arNum(h.number)}',
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w800,
